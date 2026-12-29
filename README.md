@@ -43,9 +43,20 @@ Corepack が利用できない場合は [pnpm のインストール手順](https
 | `pnpm build`        | 本番ビルド                                          |
 | `pnpm start`        | ビルド済みのアプリを起動                            |
 
+## ブランチ運用とリリース
+
+リニューアル中の変更は `develop` に集約します。`main` は本番公開用です。
+
+1. 最新の `develop` から Issue ごとに作業ブランチ（例 `feature/10-testing`）を作成します。
+2. PR のマージ先に `develop` を指定します。Quality の成功を確認し、レビュー後にマージします。
+3. `develop` のプレビュー環境で、各機能を組み合わせて動作確認します。
+4. リニューアル完了後に `develop` から `main` へリリース PR を作成し、最終確認後にマージします。
+
+公開前に Vercel の本番ブランチが `main` であることを確認してください。プレビューでログインや保存を試す前に、Firebase の接続先が開発用プロジェクトであることも確認します。
+
 ## 依存関係の更新とCI
 
-[Quality](.github/workflows/quality.yml) はPRと main へのpushで、整形チェック、lint、型検査、本番ビルドを実行します。画像回帰テストとDependabotの導入は [#10](https://github.com/o-kabe12/calplog/issues/10) で進めます。
+[Quality](.github/workflows/quality.yml) はすべての PR と `develop`・`main` への push で、整形チェック、lint、型検査、本番ビルドを実行します。画像回帰テストとDependabotの導入は [#10](https://github.com/o-kabe12/calplog/issues/10) で進めます。
 
 - 追加は `pnpm add <パッケージ名>`、開発用は `pnpm add -D <パッケージ名>` を使います。手動で package.json を変更した後は `pnpm install` を実行します。
 - package.json と pnpm-lock.yaml を一緒にレビューします。ロックファイルは pnpm-lock.yaml だけを管理します。
