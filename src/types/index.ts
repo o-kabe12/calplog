@@ -3,8 +3,8 @@ export interface FoodItem {
   name: string;
   caloriesPer100g: number;
   proteinPer100g: number;
-  unitType?: 'g' | '個'; // 追加: 単位の種類
-  perUnit?: number;      // 追加: 1個あたりのグラム数
+  unitType?: "g" | "個"; // 追加: 単位の種類
+  perUnit?: number; // 追加: 1個あたりのグラム数
 }
 
 export interface FoodEntry {
@@ -45,4 +45,4 @@ export interface RecordType {
   date: string;
   calories: number;
   protein: number;
-};
+}

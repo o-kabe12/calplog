@@ -11,9 +11,15 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID!,
 };
 
-const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+// ゲストの計算・静的生成では Firebase の接続設定を必要としない。
+function getFirebaseApp() {
+  return getApps()[0] ?? initializeApp(firebaseConfig);
+}
 
-// Firestore のインスタンスをエクスポート
-export const db = getFirestore(app);
-// Firebase Authentication のインスタンスをエクスポート
-export const auth = getAuth(app);
+export function getClientDb() {
+  return getFirestore(getFirebaseApp());
+}
+
+export function getClientAuth() {
+  return getAuth(getFirebaseApp());
+}

@@ -1,5 +1,5 @@
 import { doc, setDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { getClientDb } from "@/lib/firebase";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { toast } from "react-toastify";
@@ -13,17 +13,18 @@ export function SaveButton({ result }: { result: { calories: number; protein: nu
       return;
     }
 
-    const today = new Date().toLocaleDateString("ja-JP", { year: "numeric", month: "2-digit", day: "2-digit" })//　記録用の日付フォーマット(xx/xx/xx)
+    const today = new Date().toLocaleDateString("ja-JP", {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }); //　記録用の日付フォーマット(xx/xx/xx)
     const formattedToday = today.replace(/\//g, "-"); // db用 YYYY-MM-DD形式に変換
     try {
-      await setDoc(
-        doc(db, "users", session.user.email, "records", formattedToday),
-        {
-          calories: result.calories,
-          protein: result.protein,
-          date: today,
-        }
-      );
+      await setDoc(doc(getClientDb(), "users", session.user.email, "records", formattedToday), {
+        calories: result.calories,
+        protein: result.protein,
+        date: today,
+      });
       toast.success("保存しました！", { autoClose: 1000, hideProgressBar: true });
     } catch (e) {
       console.error(e);

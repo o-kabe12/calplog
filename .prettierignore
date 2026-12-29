@@ -1,0 +1,11 @@
+.next/
+out/
+build/
+coverage/
+node_modules/
+.pnpm-store/
+next-env.d.ts
+pnpm-lock.yaml
+playwright-report/
+test-results/
+tests/visual/__screenshots__/
