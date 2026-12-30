@@ -22,6 +22,7 @@ export default function FreeFoodEntry({
           >
             <input
               className="block border border-gray-200 rounded-lg px-3 py-2 w-32 focus:outline-none focus:ring-2 focus:ring-gray-900 transition"
+              aria-label="食材名"
               placeholder="食材名"
               value={entry.name}
               onChange={(e) => updateFreeEntry(index, "name", e.target.value)}
@@ -30,6 +31,7 @@ export default function FreeFoodEntry({
               type="number"
               min="0"
               className="border border-gray-200 rounded-lg px-3 py-2 w-28 focus:outline-none focus:ring-2 focus:ring-gray-900 transition"
+              aria-label="カロリー"
               placeholder="カロリー"
               value={entry.calories}
               onChange={(e) => updateFreeEntry(index, "calories", e.target.value)}
@@ -38,12 +40,14 @@ export default function FreeFoodEntry({
               type="number"
               min="0"
               className="border border-gray-200 rounded-lg px-3 py-2 w-28 focus:outline-none focus:ring-2 focus:ring-gray-900 transition"
+              aria-label="たんぱく質"
               placeholder="たんぱく質"
               value={entry.protein}
               onChange={(e) => updateFreeEntry(index, "protein", e.target.value)}
             />
             <button
               type="button"
+              aria-label={`自由入力${index + 1}行目を削除`}
               className="ml-auto bg-red-500 text-white rounded-lg px-3 py-2 hover:bg-red-600 transition cursor-pointer"
               onClick={() => removeFreeEntry(index)}
             >

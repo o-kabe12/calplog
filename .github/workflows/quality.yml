@@ -13,7 +13,8 @@ concurrency:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    # Match the OS family and CPU used to capture the reference screenshots.
+    runs-on: macos-26
     timeout-minutes: 15
     env:
       NEXT_TELEMETRY_DISABLED: "1"
@@ -30,4 +31,8 @@ jobs:
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
+      - run: pnpm test
       - run: pnpm build
+      - run: pnpm exec playwright install --only-shell chromium
+      - run: pnpm test:e2e
+      - run: pnpm vrt
