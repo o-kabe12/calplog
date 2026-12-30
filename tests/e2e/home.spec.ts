@@ -48,3 +48,28 @@ test("ログイン確認を取り消すと今日のゲスト入力が残る", as
   await page.goBack();
   await expect(page.getByPlaceholder("食材名", { exact: true })).toHaveValue("テスト食材");
 });
+
+test("食材の検索、該当なし、分量の切り替え", async ({ page }) => {
+  await page.goto("/");
+  const portion = page.getByRole("spinbutton", { name: "分量", exact: true });
+  await portion.fill("180");
+  await page.getByRole("button", { name: "出力", exact: true }).click();
+  await expect(page.getByText("281 kcal", { exact: true })).toBeVisible();
+  const unit = page.getByRole("combobox", { name: "単位" });
+  await unit.selectOption("杯");
+  await portion.fill("1.5");
+  await expect(page.getByText(/225 g.*351 kcal/)).toBeVisible();
+  await page.getByRole("button", { name: /食材を検索/ }).click();
+  const search = page.getByRole("searchbox");
+  await search.fill("候補のない食材XYZ");
+  await expect(page.getByText(/該当する食材がありません/)).toBeVisible();
+  await search.fill("なっとう");
+  await page
+    .getByRole("button", { name: /糸引き/ })
+    .first()
+    .click();
+  await expect(portion).toHaveValue("");
+  await unit.selectOption("パック");
+  await portion.fill("1");
+  await expect(page.getByText(/45 g.*83 kcal/)).toBeVisible();
+});

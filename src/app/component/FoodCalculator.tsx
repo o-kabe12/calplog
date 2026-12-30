@@ -2,7 +2,8 @@
 import { useRef } from "react";
 import { SaveButton } from "./SaveButton";
 import { useFoodCalculatorStore } from "../../lib/foodCalculatorStore";
-import PulldownFoodEntry from "./PulldownFoodEntry";
+import FoodSearchEntries from "../../features/foods/FoodSearchEntries";
+import { displayTotals } from "../../features/foods/calculate";
 import FreeFoodEntry from "./FreeFoodEntry";
 
 export default function FoodCalculator() {
@@ -10,6 +11,7 @@ export default function FoodCalculator() {
     entries,
     freeEntries,
     result,
+    error,
     addEntry,
     addFreeEntry,
     updateEntry,
@@ -19,6 +21,7 @@ export default function FoodCalculator() {
     calculate,
   } = useFoodCalculatorStore();
 
+  const displayed = result && displayTotals(result);
   const resultRef = useRef<HTMLDivElement | null>(null);
 
   // 計算処理を実行してスクロール
@@ -30,8 +33,8 @@ export default function FoodCalculator() {
   };
 
   return (
-    <div className="mt-10 space-y-6 w-full sm:w-fit sm:min-w-[500px] mx-auto">
-      <PulldownFoodEntry
+    <div className="mt-10 space-y-6 w-full max-w-xl mx-auto">
+      <FoodSearchEntries
         entries={entries}
         updateEntry={updateEntry}
         removeEntry={removeEntry}
@@ -52,12 +55,17 @@ export default function FoodCalculator() {
         出力
       </button>
       <div ref={resultRef} />
-      {result && (
+      {error && (
+        <p role="alert" className="text-red-800 bg-white p-3">
+          {error}
+        </p>
+      )}
+      {result && displayed && (
         <>
           <div className="mt-8 w-full bg-gray-50 border border-gray-200 p-6 rounded-xl shadow-sm">
             <p className="text-xl font-bold text-center text-gray-900">
-              総カロリー: <span className="text-green-700">{result.calories} kcal</span> ／
-              総タンパク質: <span className="text-blue-700">{result.protein} g</span>
+              総カロリー: <span className="text-green-700">{displayed.calories} kcal</span> ／
+              総タンパク質: <span className="text-blue-700">{displayed.protein} g</span>
             </p>
           </div>
           <SaveButton result={result} />

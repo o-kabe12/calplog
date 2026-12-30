@@ -1,12 +1,3 @@
-export interface FoodItem {
-  id: string;
-  name: string;
-  caloriesPer100g: number;
-  proteinPer100g: number;
-  unitType?: "g" | "個"; // 追加: 単位の種類
-  perUnit?: number; // 追加: 1個あたりのグラム数
-}
-
 export interface FoodEntry {
   foodId: string;
   quantityInGrams: number;
@@ -19,6 +10,8 @@ export interface FoodEntryInput {
   foodId: string;
   grams: string;
   units: string;
+  unit?: string;
+  standard?: string;
 }
 
 export interface FreeEntry {
