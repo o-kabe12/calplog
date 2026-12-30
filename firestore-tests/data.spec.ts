@@ -157,3 +157,37 @@ it("通信を切った間の書き込みを復旧後に同期し、再送して�
   }
   expect(saved.metadata.hasPendingWrites).toBe(false);
 });
+it("食品番号と記録時の基準重量を検証する", async () => {
+  const db = env.authenticatedContext("portion").firestore();
+  const ref = doc(db, "users/portion/" + path);
+  await assertSucceeds(setDoc(ref, { ...entry, foodId: "01088", standard: 150 }));
+  await assertFails(updateDoc(ref, { standard: 0 }));
+  await assertFails(updateDoc(ref, { foodId: "invalid" }));
+  await assertFails(updateDoc(ref, { foodId: deleteField() }));
+});
+it("通信待ちに連続追加・編集・取消を行い、日付変更後も対象日だけに反映する", async () => {
+  const db = env.authenticatedContext("delayed").firestore();
+  const rows = collection(db, "users/delayed/entries");
+  const first = doc(rows, day + "_first");
+  const second = doc(rows, day + "_second");
+  const sync = new EntrySync();
+  await disableNetwork(db);
+  try {
+    sync.save(first.id, () => setDoc(first, entry));
+    sync.save(second.id, () => setDoc(second, entry));
+    sync.save(
+      first.id,
+      () => setDoc(first, { ...entry, quantity: 200, calories: 312, protein: 5 }),
+      true,
+    );
+    sync.save(second.id, () => deleteDoc(second), true);
+    await Promise.resolve();
+    expect((await getDocFromCache(first)).data()?.quantity).toBe(200);
+  } finally {
+    await enableNetwork(db);
+  }
+  await sync.drain(async () => {});
+  expect((await getDocs(rows)).docs.map((d) => [d.id, d.data().date, d.data().quantity])).toEqual([
+    [first.id, day, 200],
+  ]);
+});

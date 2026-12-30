@@ -4,17 +4,19 @@
 
 すべて `users/{uid}/` 配下に置きます。UID は Firebase Authentication から取得します。親のユーザードキュメントは不要です。メールアドレスをキーにした旧データや旧 `records` は読み書きしません。
 
-| パス                                        | 値と用途                                                                                                            |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `entries/{date}_{id}`                       | date、食材名 name、数量 quantity、単位 unit、摂取分の calories と protein。食材が後から変わっても当時の値を保持     |
-| `weights/{date}`                            | 実測した kg。未入力日の表示は直近の測定値から求める                                                                 |
-| `goals/{date}`                              | 変更開始日の calories と protein。各項目は未設定なら null。同日の再変更は上書き                                     |
-| `settings/profile`                          | 提案用の age、height、sex、activity、purpose、任意の bodyFat。体重は weights を参照。プロフィールがなくても記録可能 |
-| `foods/{id}`                                | name、基準 basis（1個、1食、100g、100ml）、calories、protein                                                        |
-| `menus/{id}` と `menus/{id}/items/{itemId}` | メニュー名と食材ごとの明細。明細の作成・更新時は親が必要。削除時は子も個別に削除する                                |
-| `favorites/{id}`                            | 明細から date を除いた再入力用の値                                                                                  |
-| `history/{id}`                              | 再入力用の item とサーバー時刻 usedAt。再利用時に同じ食材の履歴を更新                                               |
-| `portions/{id}`                             | 食材と単位を組み合わせたIDごとの基準重量 grams                                                                      |
+| パス                                        | 値と用途                                                                                                                         |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `entries/{date}_{id}`                       | date、食材名 name、数量 quantity、単位 unit、摂取分の calories と protein。検索時は foodId、重量換算のある食品は standard も保存 |
+| `weights/{date}`                            | 実測した kg。未入力日の表示は直近の測定値から求める                                                                              |
+| `goals/{date}`                              | 変更開始日の calories と protein。各項目は未設定なら null。同日の再変更は上書き                                                  |
+| `settings/profile`                          | 提案用の age、height、sex、activity、purpose、任意の bodyFat。体重は weights を参照。プロフィールがなくても記録可能              |
+| `foods/{id}`                                | name、基準 basis（1個、1食、100g、100ml）、calories、protein                                                                     |
+| `menus/{id}` と `menus/{id}/items/{itemId}` | メニュー名と食材ごとの明細。明細の作成・更新時は親が必要。削除時は子も個別に削除する                                             |
+| `favorites/{id}`                            | 明細から date を除いた再入力用の値                                                                                               |
+| `history/{id}`                              | 再入力用の item とサーバー時刻 usedAt。再利用時に同じ食材の履歴を更新                                                            |
+| `portions/{id}`                             | 食材と単位を組み合わせたIDごとの基準重量 grams                                                                                   |
+
+検索から追加する明細は、食品番号と当時の基準重量（g）を保存します。個人設定は `portions/{食品番号}_{cup|piece|pack}` に保存し、既存の明細には反映しません。新しいフィールドを許可する `firestore.rules` をアプリのリリース前に対象環境に適用してください。編集・削除・追加取消は同一の明細IDを使用し、古い書き込みが失敗しても最後の操作だけを再試行します。
 
 日付は端末のローカル日付をゼロ埋めした `YYYY-MM-DD`。保存開始時に固定し、再送時に日付や UID を再計算しません。新規明細には UUID を一度だけ発行します。食材を追加するたびに明細を保存し、ホームと記録は同じ明細から合計を計算します。旧形式の合計行は新規作成しません。目標・体重は今日以前の最新の日付をそれぞれ1件取得します。
 

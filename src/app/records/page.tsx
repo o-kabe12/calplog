@@ -1,4 +1,7 @@
 "use client";
+import { AddMeal } from "@/features/home/AddMeal";
+import { useMealWrites } from "@/features/home/useMemberDay";
+import { Button } from "@/components/ui/controls";
 import { Navigation, dock } from "@/features/home/Navigation";
 import { Surface } from "@/components/ui/overlay";
 import { useEntries } from "@/features/records/useEntries";
@@ -75,17 +78,8 @@ function Records({ uid }: { uid: string }) {
           <p role="alert">読み込みに失敗しました。</p>
         ) : isLoading ? (
           <p>読み込み中...</p>
-        ) : !data?.length ? (
-          <p>記録はありません。</p>
         ) : (
-          <ul>
-            {data.map((row) => (
-              <li className="py-3 border-b break-words" key={row.id}>
-                {row.name}　{row.quantity} {row.unit}　{displayTotals(row).calories} kcal ／{" "}
-                {displayTotals(row).protein} g
-              </li>
-            ))}
-          </ul>
+          <DayMeals key={day} uid={uid} day={day} rows={data ?? []} />
         )}
       </>,
     );
@@ -125,6 +119,44 @@ function Records({ uid }: { uid: string }) {
           </div>
         </div>
       </main>
+    </>
+  );
+}
+
+function DayMeals({ uid, day, rows }: { uid: string; day: string; rows: SavedEntry[] }) {
+  const writes = useMealWrites(uid, day);
+  const props = { ...writes, day, historical: true };
+  const totals = sumRows(rows);
+  return (
+    <>
+      <p className="my-5">
+        {totals.calories} kcal ／ タンパク質 {totals.protein} g
+      </p>
+      {!rows.length ? (
+        <p>記録はありません。</p>
+      ) : (
+        <ul>
+          {rows.map((row) => (
+            <li key={row.id}>
+              <AddMeal
+                {...props}
+                original={row}
+                trigger={
+                  <button className="w-full py-3 border-b break-words">
+                    {row.name}　{row.quantity} {row.unit}　{displayTotals(row).calories} kcal ／{" "}
+                    {displayTotals(row).protein} g<span className="sr-only">記録を編集</span>
+                  </button>
+                }
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+      <AddMeal
+        {...props}
+        count={rows.length}
+        trigger={<Button className="mt-5">食事を追加</Button>}
+      />
     </>
   );
 }

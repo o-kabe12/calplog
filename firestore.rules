@@ -23,7 +23,9 @@ service cloud.firestore {
       return nutrition(d) && amount(d.quantity,100000) && d.unit in ['g','ml','個','杯','食','パック','本','枚'];
     }
     function validEntry(d,id) {
-      return d.keys().hasOnly(['date','name','quantity','unit','calories','protein'])
+      return d.keys().hasOnly(['date','name','quantity','unit','calories','protein','foodId','standard'])
+        && (!('foodId' in d) || (d.foodId is string && d.foodId.matches('[0-9]{5}')))
+        && (!('standard' in d) || ('foodId' in d && amount(d.standard,100000)))
         && day(d.date) && id.matches(d.date + '_[A-Za-z0-9_-]{1,80}') && portion(d);
     }
     function validGoals(d) {

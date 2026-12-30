@@ -1,0 +1,105 @@
+.cp-modal.meal[data-kind="sheet"] {
+  display: flex;
+  flex-direction: column;
+  max-height: min(95dvh, calc(var(--available, 100dvh) - 8px));
+  padding-top: 18px;
+}
+@media (max-width: 767px) {
+  .cp-modal.meal[data-kind="sheet"] {
+    bottom: var(--offset, 0px);
+  }
+}
+.meal::before,
+.meal header,
+.meal .cp-options,
+.meal-search,
+.meal-toast {
+  flex-shrink: 0;
+}
+.meal .cp-options button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(4px, 3vw, 13px);
+  color: var(--action);
+  min-height: 42px;
+}
+.meal .cp-options :is([data-state="active"], [data-state="on"]) {
+  background: var(--action);
+  color: var(--surface);
+  box-shadow: none;
+}
+.meal-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--field);
+  border-radius: 12px;
+  color: var(--secondary);
+  padding-left: 14px;
+  margin: 20px 0;
+  height: 44px;
+}
+.meal-search input {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink);
+  height: 100%;
+}
+.meal-search input::-webkit-search-cancel-button {
+  display: none;
+}
+.meal-search button {
+  display: grid;
+  place-items: center;
+}
+.meal .cp-control {
+  border: none;
+}
+.meal .cp-row {
+  min-height: 72px;
+}
+.meal-toast {
+  margin-top: 12px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 14px;
+  background: var(--ink);
+  color: var(--surface);
+  border-radius: 14px;
+  font-size: 14px;
+}
+.meal-toast button {
+  flex-shrink: 0;
+  font-weight: 700;
+  text-decoration: underline;
+}
+.meal .meal-search input:focus-visible {
+  outline: none;
+}
+.meal-search:focus-within {
+  box-shadow: inset 0 0 0 1px var(--secondary);
+}
+.meal .cp-row .cp-muted {
+  font-size: 13px;
+  margin-top: 3px;
+}
+.meal .cp-options button[data-state="active"] {
+  font-weight: 600;
+}
+.meal .cp-options button[data-state="inactive"] {
+  font-weight: 500;
+}
+.meal-search input {
+  caret-color: var(--action);
+}
+.meal .cp-button svg {
+  flex-shrink: 0;
+}
+@media (forced-colors: active) {
+  .meal-search:focus-within {
+    outline: 2px solid Highlight;
+  }
+}

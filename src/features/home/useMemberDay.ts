@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import {
   collection,
+  doc,
+  deleteDoc,
+  setDoc,
   documentId,
   limit,
   onSnapshot,
@@ -9,13 +12,12 @@ import {
   where,
 } from "firebase/firestore";
 import { getClientDb } from "../../lib/firebase";
-import { entryWrite, localDay, type Entry } from "../records/entries";
+import { localDay, type SaveMeal } from "../records/entries";
 import { useEntries } from "../records/useEntries";
 import { useAuth } from "../auth/AuthProvider";
 
 export type Goals = { calories?: number | null; protein?: number | null };
 export function useMemberDay(uid: string, day: string) {
-  const { sync, busy } = useAuth();
   const entries = useEntries(uid, day);
   const [goals, setGoals] = useState<Goals>({});
   const [weight, setWeight] = useState<{ date: string; kg: number }>();
@@ -45,10 +47,35 @@ export function useMemberDay(uid: string, day: string) {
       stopWeight();
     };
   }, [uid, day]);
-  function add(row: Entry) {
-    if (busy || row.date !== day || day !== localDay()) return false;
-    const write = entryWrite(getClientDb(), uid, row);
-    return sync.save(write.key, write.run);
+  const actions = useMealWrites(uid, day);
+  return { ...entries, goals, weight, failed, ...actions };
+}
+export function useMealWrites(uid: string, day: string) {
+  const { sync, busy } = useAuth();
+  const [weights, setWeights] = useState<Record<string, number>>({});
+  useEffect(
+    () =>
+      onSnapshot(
+        collection(getClientDb(), "users", uid, "portions"),
+        (snap) => {
+          setWeights(Object.fromEntries(snap.docs.map((d) => [d.id, d.data().grams])));
+        },
+        () => setWeights({}),
+      ),
+    [uid],
+  );
+  const add: SaveMeal = (entry, id, action) => {
+    if (busy || entry.date !== day || day > localDay() || !id.startsWith(day + "_")) return false;
+    const target = doc(getClientDb(), "users", uid, "entries", id);
+    return sync.save(
+      id,
+      () => (action === "delete" ? deleteDoc(target) : setDoc(target, entry)),
+      action !== "add",
+    );
+  };
+  function remember(key: string, grams: number) {
+    const target = doc(getClientDb(), "users", uid, "portions", key);
+    return !busy && sync.save("portion_" + key, () => setDoc(target, { grams }), true);
   }
-  return { ...entries, goals, weight, failed, add };
+  return { add, weights, remember };
 }

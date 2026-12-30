@@ -33,9 +33,12 @@ export class EntrySync {
     if (this.pending.size) this.publish();
   }
 
-  save(key: string, write: Write) {
-    if (this.locked || this.pending.has(key) || this.failed.has(key)) return false;
+  // Firestore applies writes in submission order. Only the latest intent may be retried.
+  save(key: string, write: Write, replace = false) {
+    if (this.locked || (!replace && (this.pending.has(key) || this.failed.has(key)))) return false;
+    this.failed.delete(key);
     const timer = setTimeout(() => {
+      if (this.pending.get(key) !== ack) return;
       this.delayed.add(key);
       this.publish();
     }, 3000);
@@ -43,10 +46,11 @@ export class EntrySync {
     const ack = Promise.resolve()
       .then(write)
       .catch(() => {
-        this.failed.set(key, write);
+        if (this.pending.get(key) === ack) this.failed.set(key, write);
       })
       .finally(() => {
         clearTimeout(timer);
+        if (this.pending.get(key) !== ack) return;
         this.delayed.delete(key);
         this.pending.delete(key);
         this.publish();
