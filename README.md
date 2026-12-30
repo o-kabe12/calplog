@@ -43,6 +43,29 @@ Corepack が利用できない場合は [pnpm のインストール手順](https
 | `pnpm build`        | 本番ビルド                                          |
 | `pnpm start`        | ビルド済みのアプリを起動                            |
 
+## テストの実行
+
+`pnpm test` で Vitest と React Testing Library を実行します。白米150g、卵1個、自由入力120 kcal・8.5 gを合算した結果（448 kcal・18.4 g）や、入力欄の編集・追加・削除を確認します。
+
+ブラウザテストには開発用の接続情報も不要です。環境変数ファイルを置かないクリーンな作業ディレクトリで、以下の順に実行してください。Playwright はテストごとに新しいブラウザ環境を作り、セッションをゲストに固定して外部通信を遮断します。
+
+```sh
+pnpm exec playwright install --only-shell chromium
+pnpm build
+pnpm test:e2e
+pnpm vrt
+```
+
+`pnpm test:e2e` はスマホ幅とPC幅でホームを開き、Tab と Enter を使った自由入力と計算を確認します。入力前と計算後に axe-core で WCAG 2.0・2.1 の A・AA に対応する自動検査を実行します。機能追加時は計算や操作の変更に対応する回帰テストも追加してください。
+
+### 画像回帰テスト（VRT）
+
+現行のゲストホーム、自由入力の計算結果、ログイン画面を Chromium で比較します。スマホ幅（390 × 844）とPC幅（1440 × 900）でライト・ダークを切り替え、計12枚を確認します。ゲストセッションは固定し、GoogleやFirebaseのアカウントは使いません。
+
+`pnpm vrt` は本番ビルド済みのアプリを 127.0.0.1 のポート3199で起動して終了時に停止します。アプリを変更したら再度ビルドしてください。差分が出たら `test-results/` の実際の画像と差分画像を確認します。基準画像がない場合も検査は失敗します。
+
+意図した変更のときだけ `pnpm vrt:update` を実行し、[基準画像](tests/visual/__screenshots__/) を目視で確認してから `pnpm vrt` を再実行します。画像の差分を実装と一緒にレビューしてください。OSやフォントで描画が変わるため、基準更新は macOS（Apple Silicon）と指定の Playwright で行います。別OSの差分をそのまま採用しないでください。
+
 ## ブランチ運用とリリース
 
 リニューアル中の変更は `develop` に集約します。`main` は本番公開用です。
@@ -56,7 +79,9 @@ Corepack が利用できない場合は [pnpm のインストール手順](https
 
 ## 依存関係の更新とCI
 
-[Quality](.github/workflows/quality.yml) はすべての PR と `develop`・`main` への push で、整形チェック、lint、型検査、本番ビルドを実行します。画像回帰テストとDependabotの導入は [#10](https://github.com/o-kabe12/calplog/issues/10) で進めます。
+[Quality](.github/workflows/quality.yml) はすべての PR と `develop`・`main` への push で、整形チェック、lint、型検査、単体・コンポーネントテスト、ビルド、E2E・アクセシビリティ検査、VRTを実行します。Ubuntu の `check` と macOS の画像比較 `visual` は並列に実行します。CIから基準画像は更新しません。
+
+[Dependabot](.github/dependabot.yml) は設定が main に入ると、毎週月曜の午前9時（日本時間）に pnpm の依存関係と GitHub Actions の更新を確認し、更新があれば `develop` 宛てに PR を作成します。初回は GitHub の Dependabot 更新ログで両方の実行結果を確認してください。pnpm は設定上 `npm` と指定します。マイナー・パッチ更新をまとめ、メジャー更新は個別に確認します。PR は自動マージしません。
 
 - 追加は `pnpm add <パッケージ名>`、開発用は `pnpm add -D <パッケージ名>` を使います。手動で package.json を変更した後は `pnpm install` を実行します。
 - package.json と pnpm-lock.yaml を一緒にレビューします。ロックファイルは pnpm-lock.yaml だけを管理します。

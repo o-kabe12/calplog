@@ -25,6 +25,7 @@ export default function PulldownFoodEntry({
             className="flex items-center gap-2 flex-wrap bg-white border border-gray-100 rounded-lg px-4 py-3 shadow-sm"
           >
             <select
+              aria-label="食材"
               className="border border-gray-200 rounded-lg px-3 py-2 w-full sm:w-auto focus:outline-none focus:ring-2 focus:ring-gray-900 transition"
               value={entry.foodId}
               onChange={(e) => updateEntry(index, "foodId", e.target.value)}
@@ -40,6 +41,7 @@ export default function PulldownFoodEntry({
                 type="number"
                 min="0"
                 className="border border-gray-200 rounded-lg px-3 py-2 w-24 focus:outline-none focus:ring-2 focus:ring-gray-900 transition"
+                aria-label="個数"
                 placeholder="個数"
                 value={entry.units || ""}
                 onChange={(e) => updateEntry(index, "units", e.target.value)}
@@ -49,6 +51,7 @@ export default function PulldownFoodEntry({
                 type="number"
                 min="0"
                 className="border border-gray-200 rounded-lg px-3 py-2 w-24 focus:outline-none focus:ring-2 focus:ring-gray-900 transition"
+                aria-label="重量（g）"
                 placeholder="g"
                 value={entry.grams}
                 onChange={(e) => updateEntry(index, "grams", e.target.value)}
@@ -56,6 +59,7 @@ export default function PulldownFoodEntry({
             )}
             <button
               type="button"
+              aria-label={`食材${index + 1}行目を削除`}
               className="ml-auto bg-red-500 text-white rounded-lg px-3 py-2 hover:bg-red-600 transition cursor-pointer"
               onClick={() => removeEntry(index)}
             >
