@@ -41,9 +41,6 @@ importers:
       react-dom:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
-      zustand:
-        specifier: ^5.0.7
-        version: 5.0.7(@types/react@19.3.4)(react@19.3.1)(use-sync-external-store@1.5.0(react@19.3.1))
     devDependencies:
       '@axe-core/playwright':
         specifier: ^4.14.1
@@ -3688,11 +3685,6 @@ packages:
       '@types/react':
         optional: true
 
-  use-sync-external-store@1.5.0:
-    resolution: {integrity: sha512-Rb46I4cGGVBmjamjphe8L/UnvJD+uPPtTkNvX5mZgqdbavhI4EbgIWJiIHXJ8bc/i9EQGPRh4DwEURJ552Do0A==}
-    peerDependencies:
-      react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
-
   vite@8.4.6:
     resolution: {integrity: sha512-b1z0zEJbkB03Zew5iB1JBhEDjfukt/W8pSMyfe+nkXt6H5Etws8QMNrupnu2+sbvy8zwHmW7He47DrYXSgpdAw==}
     engines: {node: ^20.19.0 || >=22.12.0}
@@ -3876,24 +3868,6 @@ packages:
 
   zod@4.6.7:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
-
-  zustand@5.0.7:
-    resolution: {integrity: sha512-Ot6uqHDW/O2VdYsKLLU8GQu8sCOM1LcoE8RwvLv9uuRT9s6SOHCKs0ZEOhxg+I1Ld+A1Q5lwx+UlKXXUoCZITg==}
-    engines: {node: '>=12.20.0'}
-    peerDependencies:
-      '@types/react': '>=18.0.0'
-      immer: '>=9.0.6'
-      react: '>=18.0.0'
-      use-sync-external-store: '>=1.2.0'
-    peerDependenciesMeta:
-      '@types/react':
-        optional: true
-      immer:
-        optional: true
-      react:
-        optional: true
-      use-sync-external-store:
-        optional: true
 
 snapshots:
 
@@ -7519,11 +7493,6 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.4
 
-  use-sync-external-store@1.5.0(react@19.3.1):
-    dependencies:
-      react: 19.3.1
-    optional: true
-
   vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.4.2):
     dependencies:
       lightningcss: 1.33.0
@@ -7671,9 +7640,3 @@ snapshots:
       zod: 4.6.7
 
   zod@4.6.7: {}
-
-  zustand@5.0.7(@types/react@19.3.4)(react@19.3.1)(use-sync-external-store@1.5.0(react@19.3.1)):
-    optionalDependencies:
-      '@types/react': 19.3.4
-      react: 19.3.1
-      use-sync-external-store: 1.5.0(react@19.3.1)

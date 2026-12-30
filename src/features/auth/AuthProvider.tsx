@@ -17,17 +17,15 @@ import {
   type User,
 } from "firebase/auth";
 import { waitForPendingWrites } from "firebase/firestore";
+import * as Dialog from "@radix-ui/react-dialog";
+import { Button } from "../../components/ui/controls";
 import { EntrySync } from "../records/sync";
 
 import { getClientAuth, getClientDb } from "../../lib/firebase";
-import {
-  startGuest,
-  startMember,
-  hasGuestInput,
-  refreshGuestDay,
-} from "../../lib/foodCalculatorStore";
+import { useToday } from "../home/useToday";
+import { localDay } from "../records/entries";
 
-type AuthState = {
+type AuthState = Pick<ReturnType<typeof useToday>, "today" | "addGuest"> & {
   user: User | null;
   busy: boolean;
   login: () => Promise<void>;
@@ -42,6 +40,7 @@ export function useAuth() {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const { today, reset, addGuest } = useToday();
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const [sync, setSync] = useState(() => new EntrySync());
   const status = useSyncExternalStore(sync.subscribe, sync.snapshot, sync.snapshot);
@@ -57,6 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("offline", update);
     };
   }, [sync]);
+  const [confirmDay, setConfirmDay] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -66,8 +66,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!active) return;
       const uid = next?.uid ?? null;
       if (previous !== uid) {
-        if (next) startMember();
-        else startGuest();
+        reset(!!next);
+        setConfirmDay("");
         previous = uid;
         attempt.current = null;
         setWaiting(false);
@@ -96,38 +96,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       failed();
     }
-  }, []);
-
-  useEffect(() => {
-    if (user !== null) return;
-    let timer: ReturnType<typeof setTimeout>;
-    function refresh() {
-      clearTimeout(timer);
-      refreshGuestDay();
-      const now = new Date();
-      const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-      timer = setTimeout(refresh, midnight.getTime() - now.getTime());
-    }
-    refresh();
-    window.addEventListener("focus", refresh);
-    document.addEventListener("visibilitychange", refresh);
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener("focus", refresh);
-      document.removeEventListener("visibilitychange", refresh);
-    };
-  }, [user]);
+  }, [reset]);
 
   if (user === undefined) return <p role="status">読み込み中...</p>;
 
   async function login() {
     if (busy || user !== null) return;
     setError("");
-    if (
-      hasGuestInput() &&
-      !window.confirm("今日の入力はログイン後に引き継がれません。ログインしますか？")
-    )
+    if (today.day === localDay() && today.rows.length) {
+      setConfirmDay(today.day);
       return;
+    }
+    await authenticate();
+  }
+  async function authenticate() {
+    if (user !== null || busy) return;
+    setConfirmDay("");
     setBusy(true);
     try {
       const auth = getClientAuth();
@@ -141,7 +125,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (reason) {
       const code = reason instanceof Error && "code" in reason ? reason.code : "";
       if (code !== "auth/popup-closed-by-user" && code !== "auth/cancelled-popup-request")
-        setError("ログインできませんでした。もう一度お試しください。");
+        setError(
+          today.rows.length
+            ? "ログインできませんでした。入力は残っています。"
+            : "ログインできませんでした。もう一度お試しください。",
+        );
     } finally {
       setBusy(false);
     }
@@ -182,7 +170,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     failed: "保存に失敗しました。",
   };
   return (
-    <AuthContext.Provider value={{ user, login, logout, busy, sync }}>
+    <AuthContext.Provider value={{ today, addGuest, user, login, logout, busy, sync }}>
       {error && (
         <p className="bg-white p-3 text-center text-red-800" role="alert">
           {error}
@@ -210,6 +198,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           )}
         </div>
       )}
+      <Dialog.Root
+        open={user === null && confirmDay === today.day && today.rows.length > 0}
+        onOpenChange={(open) => {
+          if (!open) setConfirmDay("");
+        }}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="cp-backdrop" />
+          <Dialog.Content className="cp-ui cp-modal">
+            <Dialog.Title className="text-xl font-bold mb-3">ログインしますか？</Dialog.Title>
+            <Dialog.Description className="cp-muted mb-5">
+              ログインすると、現在の入力内容は削除されます。今日の{today.rows.length}
+              件はアカウントに引き継がれません。
+            </Dialog.Description>
+            <div className="grid gap-1">
+              <Button onClick={authenticate}>ログインする</Button>
+              <Dialog.Close asChild>
+                <Button tone="text">キャンセル</Button>
+              </Dialog.Close>
+            </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
       <Fragment key={user?.uid ?? "guest"}>{children}</Fragment>
     </AuthContext.Provider>
   );

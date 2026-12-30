@@ -1,9 +1,9 @@
 "use client";
 import { useState } from "react";
-import { Search, X } from "lucide-react";
+import { Search } from "lucide-react";
 import type { FoodEntryInput } from "../../types";
 import { Field } from "../../components/ui/controls";
-import { CloseOverlay, Overlay, Surface } from "../../components/ui/overlay";
+import { CloseOverlay, Overlay } from "../../components/ui/overlay";
 import { foodsById, searchFoods, type Food } from "./catalog";
 import { portions } from "./portions";
 import { convert, displayTotals } from "./calculate";
@@ -92,122 +92,99 @@ function Preview({ entry }: { entry: FoodEntryInput }) {
   );
 }
 
-type Props = {
-  entries: FoodEntryInput[];
-  updateEntry: (index: number, key: keyof FoodEntryInput, value: string) => void;
-  removeEntry: (index: number) => void;
-  addEntry: () => void;
-};
+type Props = { entry: FoodEntryInput; change: (entry: FoodEntryInput) => void };
 const field = "min-w-0 h-11 rounded-xl px-3 bg-[var(--field)] border border-[var(--secondary)]";
-export default function FoodSearchEntries({ entries, updateEntry, removeEntry, addEntry }: Props) {
+export default function FoodSearchEntry({ entry, change }: Props) {
+  const update = (key: keyof FoodEntryInput, value: string) => {
+    if (key === "foodId") change({ foodId: value, grams: "", units: "" });
+    else if (key === "unit") change({ ...entry, unit: value, grams: "", units: "" });
+    else change({ ...entry, [key]: value });
+  };
+  const food = foodsById.get(entry.foodId);
+  const portion = portions[entry.foodId];
+  const counted = portion && entry.unit === portion.unit;
   return (
-    <Surface>
-      <section aria-label="食材を検索" className="grid grid-cols-1 gap-3">
-        {entries.map((entry, index) => {
-          const food = foodsById.get(entry.foodId);
-          const portion = portions[entry.foodId];
-          const counted = portion && entry.unit === portion.unit;
-          const update = (key: keyof FoodEntryInput, value: string) =>
-            updateEntry(index, key, value);
-          return (
-            <div key={index} className="rounded-2xl border border-[var(--rule)] p-4 text-left">
-              <div className="flex items-center gap-2">
-                <Overlay
-                  kind="sheet"
-                  title="食材を検索"
-                  description="食材名や食品番号から選びます。成分は可食部100gあたりです。"
-                  trigger={
-                    <button
-                      type="button"
-                      className="flex min-w-0 flex-1 gap-2 items-center font-semibold text-left text-[var(--action)]"
-                      aria-label={"食材を検索　" + (food?.label ?? "未選択")}
-                    >
-                      <Search size={19} aria-hidden className="shrink-0" />
-                      {food?.label ?? "食材を検索"}
-                    </button>
-                  }
-                >
-                  <FoodSearch
-                    select={(id) => {
-                      if (id !== entry.foodId) update("foodId", id);
-                    }}
-                  />
-                </Overlay>
-                <button
-                  type="button"
-                  aria-label={`食材${index + 1}行目を削除`}
-                  className="grid place-items-center text-[var(--secondary)]"
-                  onClick={() => removeEntry(index)}
-                >
-                  <X size={18} aria-hidden />
-                </button>
-              </div>
-              {food && <p className="cp-muted mb-3">100 g あたり {composition(food)}</p>}
-              <div className="flex gap-2 items-center">
-                <input
-                  aria-label="分量"
-                  className={field + " w-0 flex-1"}
-                  type="number"
-                  inputMode="decimal"
-                  step="any"
-                  min="0"
-                  placeholder="分量"
-                  value={counted ? entry.units : entry.grams}
-                  onChange={(e) => update(counted ? "units" : "grams", e.target.value)}
-                />
-                {portion ? (
-                  <select
-                    className={field}
-                    aria-label="単位"
-                    value={entry.unit ?? "g"}
-                    onChange={(e) => update("unit", e.target.value)}
-                  >
-                    <option value="g">g</option>
-                    <option value={portion.unit}>{portion.unit}</option>
-                  </select>
-                ) : (
-                  <span className="px-3">g</span>
-                )}
-              </div>
-              {counted && (
-                <label className="flex gap-2 items-center mt-2 text-sm">
-                  1{portion.unit}あたり
-                  <input
-                    type="number"
-                    step="any"
-                    min="0"
-                    inputMode="decimal"
-                    className={field + " flex-1 w-0"}
-                    value={entry.standard ?? portion.grams}
-                    onChange={(e) => update("standard", e.target.value)}
-                  />
-                  g
-                </label>
-              )}
-              <Preview entry={entry} />
-            </div>
-          );
-        })}
-        <button
-          type="button"
-          className="rounded-full bg-[var(--soft)] text-[var(--action)] font-semibold py-3"
-          onClick={addEntry}
-        >
-          ＋ 食材を追加
-        </button>
-        <p className="cp-muted text-xs leading-relaxed">
-          出典　文部科学省「
-          <a
-            className="underline"
-            href="https://www.mext.go.jp/a_menu/syokuhinseibun/mext_00001.html"
-            target="_blank"
-            rel="noreferrer"
+    <div className="grid gap-3">
+      <div className="rounded-2xl border border-[var(--rule)] p-4 text-left">
+        <div className="flex items-center gap-2">
+          <Overlay
+            kind="sheet"
+            title="食材を検索"
+            description="食材名や食品番号から選びます。成分は可食部100gあたりです。"
+            trigger={
+              <button
+                type="button"
+                className="flex min-w-0 flex-1 gap-2 items-center font-semibold text-left text-[var(--action)]"
+                aria-label={"食材を検索　" + (food?.label ?? "未選択")}
+              >
+                <Search size={19} aria-hidden className="shrink-0" />
+                {food?.label ?? "食材を検索"}
+              </button>
+            }
           >
-            日本食品標準成分表（八訂）増補2023年
-          </a>
-          」第2章。CalPlogが食品名・別名を整理し、可食部100gの値から換算。杯・個・パックの重量は変更できる目安です。
-        </p>
-      </section>
-    </Surface>
+            <FoodSearch
+              select={(id) => {
+                if (id !== entry.foodId) update("foodId", id);
+              }}
+            />
+          </Overlay>
+        </div>
+        {food && <p className="cp-muted mb-3">100 g あたり {composition(food)}</p>}
+        <div className="flex gap-2 items-center">
+          <input
+            aria-label="分量"
+            className={field + " w-0 flex-1"}
+            type="number"
+            inputMode="decimal"
+            step="any"
+            min="0"
+            placeholder="分量"
+            value={counted ? entry.units : entry.grams}
+            onChange={(e) => update(counted ? "units" : "grams", e.target.value)}
+          />
+          {portion ? (
+            <select
+              className={field}
+              aria-label="単位"
+              value={entry.unit ?? "g"}
+              onChange={(e) => update("unit", e.target.value)}
+            >
+              <option value="g">g</option>
+              <option value={portion.unit}>{portion.unit}</option>
+            </select>
+          ) : (
+            <span className="px-3">g</span>
+          )}
+        </div>
+        {counted && (
+          <label className="flex gap-2 items-center mt-2 text-sm">
+            1{portion.unit}あたり
+            <input
+              type="number"
+              step="any"
+              min="0"
+              inputMode="decimal"
+              className={field + " flex-1 w-0"}
+              value={entry.standard ?? portion.grams}
+              onChange={(e) => update("standard", e.target.value)}
+            />
+            g
+          </label>
+        )}
+        <Preview entry={entry} />
+      </div>
+      <p className="cp-muted text-xs leading-relaxed">
+        出典　文部科学省「
+        <a
+          className="underline"
+          href="https://www.mext.go.jp/a_menu/syokuhinseibun/mext_00001.html"
+          target="_blank"
+          rel="noreferrer"
+        >
+          日本食品標準成分表（八訂）増補2023年
+        </a>
+        」第2章。CalPlogが食品名・別名を整理し、可食部100gの値から換算。杯・個・パックの重量は変更できる目安です。
+      </p>
+    </div>
   );
 }

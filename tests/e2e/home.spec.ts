@@ -13,48 +13,42 @@ test("ゲストがキーボードで計算でき、ホームにアクセシビ�
     ).toEqual([]);
   };
   await scan();
+  await expect(page.getByRole("navigation")).toHaveCount(0);
+  await page.getByRole("button", { name: "食事を追加" }).click();
+  await page.getByRole("tab", { name: "直接入力" }).click();
   const name = page.getByRole("textbox", { name: "食材名" });
   await name.focus();
-  await page.keyboard.type("test");
-  for (const [label, value] of [
-    ["カロリー", "120"],
-    ["たんぱく質", "8.5"],
-  ]) {
-    await page.keyboard.press("Tab");
-    await expect(page.getByRole("spinbutton", { name: label })).toBeFocused();
+  for (const value of ["test", "120", "8.5"]) {
     await page.keyboard.type(value);
-  }
-  for (const label of ["自由入力1行目を削除", "＋ 自由入力欄を追加", "出力"]) {
     await page.keyboard.press("Tab");
-    await expect(page.getByRole("button", { name: label })).toBeFocused();
   }
+  await expect(page.getByRole("button", { name: "追加する" })).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page.getByText("120 kcal", { exact: true })).toBeVisible();
-  await expect(page.getByText("8.5 g", { exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  const totals = page.getByRole("region", { name: "今日の合計" });
+  await expect(totals).toContainText("120");
+  await expect(totals).toContainText("8.5");
   await scan();
 });
 
 test("ログイン確認を取り消すと今日のゲスト入力が残る", async ({ page }) => {
   await page.goto("/");
-  await page.getByPlaceholder("食材名", { exact: true }).fill("テスト食材");
-  await page.getByRole("link", { name: "ログイン", exact: true }).click();
-  const confirmation = page.waitForEvent("dialog");
-  const click = page.getByRole("button", { name: "Googleでログイン" }).click();
-  const dialog = await confirmation;
-  const message = dialog.message();
-  await dialog.dismiss();
-  await click;
-  expect(message).toContain("引き継がれません");
-  await page.goBack();
-  await expect(page.getByPlaceholder("食材名", { exact: true })).toHaveValue("テスト食材");
+  await page.getByRole("button", { name: "食事を追加" }).click();
+  await page.getByRole("spinbutton", { name: "分量", exact: true }).fill("180");
+  await page.getByRole("button", { name: "追加する" }).click();
+  await page.getByRole("button", { name: "完了" }).click();
+  await page.reload();
+  await page.getByRole("button", { name: "Googleでログイン" }).click();
+  await expect(page.getByRole("dialog")).toContainText("今日の1件はアカウントに引き継がれません");
+  await page.getByRole("button", { name: "キャンセル" }).click();
+  await expect(page.getByRole("listitem")).toContainText("180 g");
+  await expect(page.getByRole("region", { name: "今日の合計" })).toContainText("281");
 });
 
 test("食材の検索、該当なし、分量の切り替え", async ({ page }) => {
   await page.goto("/");
   const portion = page.getByRole("spinbutton", { name: "分量", exact: true });
-  await portion.fill("180");
-  await page.getByRole("button", { name: "出力", exact: true }).click();
-  await expect(page.getByText("281 kcal", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "食事を追加" }).click();
   const unit = page.getByRole("combobox", { name: "単位" });
   await unit.selectOption("杯");
   await portion.fill("1.5");
@@ -72,4 +66,22 @@ test("食材の検索、該当なし、分量の切り替え", async ({ page }) 
   await unit.selectOption("パック");
   await portion.fill("1");
   await expect(page.getByText(/45 g.*83 kcal/)).toBeVisible();
+});
+
+test("全件表示と午前0時のリセット", async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 0, 1, 23, 59, 0) });
+  await page.goto("/");
+  await page.getByRole("button", { name: "食事を追加" }).click();
+  for (let i = 0; i < 4; i++) {
+    await page.getByRole("spinbutton", { name: "分量", exact: true }).fill("100");
+    await page.getByRole("button", { name: "追加する" }).click();
+  }
+  await page.getByRole("button", { name: "完了" }).click();
+  await expect(page.getByRole("listitem")).toHaveCount(3);
+  await page.getByRole("button", { name: "全4件を見る" }).click();
+  await expect(page.getByRole("listitem")).toHaveCount(4);
+  await expect(page.getByRole("region", { name: "今日の合計" })).toContainText("624");
+  await page.clock.fastForward(61000);
+  await expect(page.getByRole("listitem")).toHaveCount(0);
+  await expect(page.getByText("食べたものを追加しましょう")).toBeVisible();
 });
