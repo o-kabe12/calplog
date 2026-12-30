@@ -13,12 +13,12 @@ export default function FreeFoodEntry({
 }) {
   return (
     <>
-      <div className="mt-8 mb-2 font-bold text-gray-900">自分で食材を入力</div>
+      <div className="mt-8 mb-2 font-bold text-gray-900 dark:text-gray-100">自分で食材を入力</div>
       <div className="space-y-3">
         {freeEntries.map((entry, index) => (
           <div
             key={index}
-            className="flex flex-wrap gap-2 items-end bg-white border border-gray-100 rounded-lg px-4 py-3 shadow-sm"
+            className="flex flex-wrap gap-2 items-end bg-white text-gray-900 border border-gray-100 rounded-lg px-4 py-3 shadow-sm"
           >
             <input
               className="block border border-gray-200 rounded-lg px-3 py-2 w-32 focus:outline-none focus:ring-2 focus:ring-gray-900 transition"

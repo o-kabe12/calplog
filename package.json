@@ -25,6 +25,7 @@
     "@radix-ui/react-dialog": "^1.3.8",
     "@radix-ui/react-tabs": "^1.2.8",
     "@radix-ui/react-toggle-group": "^1.2.8",
+    "decimal.js": "10.6.0",
     "firebase": "^11.10.0",
     "lucide-react": "^1.96.0",
     "next": "16.5.3",

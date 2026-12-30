@@ -10,3 +10,4 @@ playwright-report/
 test-results/
 tests/visual/__screenshots__/
 storybook-static/
+src/data/foods.json
