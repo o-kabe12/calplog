@@ -1,0 +1,159 @@
+import { entryWrite, subscribeEntries, type SavedEntry } from "../src/features/records/entries";
+import { EntrySync } from "../src/features/records/sync";
+import { readFileSync } from "node:fs";
+import { it, expect, beforeAll, afterAll } from "vitest";
+import {
+  initializeTestEnvironment,
+  assertFails,
+  assertSucceeds,
+  type RulesTestEnvironment,
+} from "@firebase/rules-unit-testing";
+import {
+  collection,
+  doc,
+  setDoc,
+  getDoc,
+  deleteDoc,
+  updateDoc,
+  deleteField,
+  serverTimestamp,
+  getDocs,
+  query,
+  where,
+  disableNetwork,
+  enableNetwork,
+  getDocFromCache,
+} from "firebase/firestore";
+
+let env: RulesTestEnvironment;
+const day = "2026-12-30";
+const food = { name: "ご飯", quantity: 150, unit: "g", calories: 234, protein: 3.8 };
+const entry = { ...food, date: day };
+const path = "entries/" + day + "_rice";
+beforeAll(async () => {
+  if (process.env.FIRESTORE_EMULATOR_HOST !== "127.0.0.1:8080")
+    throw new Error("Run pnpm test:firestore on loopback");
+  env = await initializeTestEnvironment({
+    projectId: "demo-calplog",
+    firestore: { host: "127.0.0.1", port: 8080, rules: readFileSync("firestore.rules", "utf8") },
+  });
+});
+afterAll(async () => {
+  await env?.cleanup();
+});
+
+it("本人だけが各コレクションを読み書きできる", async () => {
+  const db = env.authenticatedContext("alice").firestore();
+  const other = env.authenticatedContext("bob").firestore();
+  const guest = env.unauthenticatedContext().firestore();
+  const data: Record<string, object> = {
+    [path]: entry,
+    ["weights/" + day]: { kg: 60 },
+    ["goals/" + day]: { calories: null, protein: 65 },
+    "settings/profile": {
+      age: 20,
+      height: 170,
+      sex: "female",
+      activity: "moderate",
+      purpose: "maintain",
+    },
+    "foods/milk": { name: "牛乳", basis: "100ml", calories: 60, protein: 3 },
+    "menus/breakfast": { name: "朝食" },
+    "menus/breakfast/items/rice": food,
+    "favorites/rice": food,
+    "history/rice": { item: food, usedAt: serverTimestamp() },
+    "portions/rice": { grams: 150 },
+  };
+  for (const [key, value] of Object.entries(data)) {
+    const address = "users/alice/" + key;
+    const ref = doc(db, address);
+    for (const outsider of [guest, other]) await assertFails(setDoc(doc(outsider, address), value));
+    await assertSucceeds(setDoc(ref, value));
+    expect((await getDoc(ref)).exists()).toBe(true);
+    await assertSucceeds(setDoc(ref, value));
+    await assertFails(updateDoc(ref, { admin: true }));
+    for (const outsider of [guest, other]) {
+      const denied = doc(outsider, address);
+      await assertFails(getDoc(denied));
+      await assertFails(setDoc(denied, value));
+      await assertFails(deleteDoc(denied));
+    }
+  }
+  for (const outsider of [guest, other])
+    await assertFails(getDocs(collection(outsider, "users/alice/entries")));
+  await assertSucceeds(
+    getDocs(query(collection(db, "users/alice/entries"), where("date", "==", day))),
+  );
+  for (const key of Object.keys(data).reverse())
+    await assertSucceeds(deleteDoc(doc(db, "users/alice/" + key)));
+});
+
+it("不正な値・日付変更・必須キー削除・未定義パスを拒否する", async () => {
+  const db = env.authenticatedContext("alice").firestore();
+  const ref = doc(db, "users/alice/" + path);
+  for (const invalid of [
+    { name: "" },
+    { name: "x".repeat(161) },
+    { unit: "?" },
+    { quantity: 0 },
+    { protein: -1 },
+    { calories: "100" },
+    { calories: Infinity },
+    { protein: NaN },
+    { uid: "bob" },
+    { date: "2026-12-29" },
+  ]) {
+    await assertFails(setDoc(ref, { ...entry, ...invalid }));
+  }
+  await setDoc(ref, entry);
+  await assertFails(updateDoc(ref, { name: deleteField() }));
+  await assertFails(updateDoc(ref, { quantity: -1 }));
+  await assertFails(updateDoc(ref, { date: "2026-12-31" }));
+  await assertFails(setDoc(doc(db, "users/alice/weights/2025-02-29"), { kg: 60 }));
+  await assertFails(setDoc(doc(db, "users/alice/weights/" + day), { kg: 0 }));
+  await assertFails(setDoc(doc(db, "users/alice/menus/unknown/items/id"), food));
+  await assertFails(setDoc(doc(db, "users/alice/unknown/id"), food));
+  await assertFails(
+    setDoc(doc(db, "users/alice/settings/profile"), {
+      age: 16,
+      height: 170,
+      sex: "male",
+      activity: "low",
+      purpose: "lose",
+    }),
+  );
+});
+it("通信を切った間の書き込みを復旧後に同期し、再送しても1件になる", async () => {
+  const db = env.authenticatedContext("offline").firestore();
+  const ref = doc(db, "users/offline/" + path);
+  await disableNetwork(db);
+  const sync = new EntrySync();
+  const original = { ...entry, unit: "g" as const };
+  const write = entryWrite(ref.firestore, "offline", original, "rice");
+  sync.setOffline(true);
+  sync.save(write.key, write.run);
+  original.date = "2026-12-31";
+  original.calories = 500;
+  expect(sync.snapshot()).toBe("waiting");
+  await Promise.resolve();
+  try {
+    expect((await getDocFromCache(ref)).metadata.hasPendingWrites).toBe(true);
+  } finally {
+    await enableNetwork(db);
+  }
+  sync.setOffline(false);
+  await sync.drain(async () => {});
+  expect(sync.snapshot()).toBe("saved");
+  await write.run();
+  const saved = await getDocs(collection(db, "users/offline/entries"));
+  expect(saved.size).toBe(1);
+  expect(saved.docs[0].data()).toEqual(entry);
+  const receive = Promise.withResolvers<SavedEntry[]>();
+  const stop = subscribeEntries(ref.firestore, "offline", day, receive.resolve, receive.reject);
+  try {
+    expect(await receive.promise).toEqual([{ ...entry, id: ref.id }]);
+  } finally {
+    stop();
+  }
+  expect(saved.metadata.hasPendingWrites).toBe(false);
+});

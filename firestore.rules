@@ -1,0 +1,100 @@
+rules_version = '2';
+// Private per-UID collections. No parent user document is required.
+// Day keys are local YYYY-MM-DD. Entry IDs include the immutable day.
+// Menus contain one food snapshot per item. See docs/firestore.md.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() { return request.auth != null; }
+    function isOwner(uid) { return isAuthenticated() && request.auth.uid == uid; }
+    function validId(id) { return id.matches('[A-Za-z0-9_-]{1,100}'); }
+    function day(key) {
+      return key is string && key.size() == 10 && (
+        key.matches('[1-9][0-9]{3}-((01|03|05|07|08|10|12)-(0[1-9]|[12][0-9]|3[01])|(04|06|09|11)-(0[1-9]|[12][0-9]|30)|02-(0[1-9]|1[0-9]|2[0-8]))') ||
+        key.matches('([1-9][0-9](0[48]|[2468][048]|[13579][26])|([2468][048]|[13579][26])00)-02-29')
+      );
+    }
+    function amount(n, max) { return n is number && n > 0 && n <= max; }
+    function name(s) { return s is string && s.size() <= 160 && s.matches('.*[^ 　].*'); }
+    function nutrition(d) {
+      return name(d.name) && d.calories is number && d.calories >= 0 && d.calories <= 100000
+        && d.protein is number && d.protein >= 0 && d.protein <= 10000;
+    }
+    function portion(d) {
+      return nutrition(d) && amount(d.quantity,100000) && d.unit in ['g','ml','個','杯','食','パック','本','枚'];
+    }
+    function validEntry(d,id) {
+      return d.keys().hasOnly(['date','name','quantity','unit','calories','protein'])
+        && day(d.date) && id.matches(d.date + '_[A-Za-z0-9_-]{1,80}') && portion(d);
+    }
+    function validGoals(d) {
+      return d.keys().hasOnly(['calories','protein'])
+        && (d.calories == null || amount(d.calories,100000))
+        && (d.protein == null || amount(d.protein,10000));
+    }
+    function validProfile(d) {
+      return d.keys().hasOnly(['age','height','sex','activity','purpose','bodyFat'])
+        && d.age is int && d.age >= 12 && d.age <= 120
+        && amount(d.height,300) && d.sex in ['male','female']
+        && d.activity in ['low','moderate','high']
+        && d.purpose in ['maintain','lose','gain','recomposition','bodybuilding','endurance']
+        && (d.age >= 18 || d.purpose == 'maintain')
+        && (d.get('bodyFat',null) == null || amount(d.bodyFat,100));
+    }
+    function validFood(d) {
+      return d.keys().hasOnly(['name','calories','protein','basis'])
+        && nutrition(d) && d.basis in ['1個','1食','100g','100ml'];
+    }
+    function validItem(d) {
+      return d.keys().hasOnly(['name','quantity','unit','calories','protein']) && portion(d);
+    }
+    match /users/{uid} {
+      match /entries/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && validEntry(request.resource.data,id);
+      }
+      match /weights/{date} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && day(date)
+          && request.resource.data.keys().hasOnly(['kg']) && amount(request.resource.data.kg,1000);
+      }
+      match /goals/{date} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && day(date) && validGoals(request.resource.data);
+      }
+      match /settings/profile {
+        allow get, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && validProfile(request.resource.data);
+      }
+      match /foods/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && validId(id) && validFood(request.resource.data);
+      }
+      match /menus/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && validId(id)
+          && request.resource.data.keys().hasOnly(['name']) && name(request.resource.data.name);
+        match /items/{item} {
+          allow read, delete: if isOwner(uid);
+          allow create, update: if isOwner(uid) && validId(id) && validId(item)
+            && existsAfter(/databases/$(database)/documents/users/$(uid)/menus/$(id))
+            && validItem(request.resource.data);
+        }
+      }
+      match /favorites/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && validId(id) && validItem(request.resource.data);
+      }
+      match /history/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && validId(id)
+          && request.resource.data.keys().hasOnly(['item','usedAt'])
+          && validItem(request.resource.data.item) && request.resource.data.usedAt == request.time;
+      }
+      match /portions/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && validId(id)
+          && request.resource.data.keys().hasOnly(['grams']) && amount(request.resource.data.grams,100000);
+      }
+    }
+  }
+}

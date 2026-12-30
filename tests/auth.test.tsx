@@ -148,3 +148,15 @@ it("同期失敗時はログアウトせず再試行できる", async () => {
   await click();
   expect(sdk.signOut).toHaveBeenCalledOnce();
 });
+
+it("待機を取り消したら同期完了後もログインを維持し、改めてログアウトできる", async () => {
+  update({ uid: "A" });
+  const pending = Promise.withResolvers<void>();
+  sdk.sync.mockReturnValueOnce(pending.promise);
+  await click();
+  await userEvent.setup().click(screen.getByRole("button", { name: "待機を取り消す" }));
+  await act(async () => pending.resolve());
+  expect(sdk.signOut).not.toHaveBeenCalled();
+  await click();
+  expect(sdk.signOut).toHaveBeenCalledOnce();
+});

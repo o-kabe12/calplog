@@ -28,10 +28,14 @@ Firebase Authentication の Google ログインを使います。接続設定が
 
 1. 開発用 Firebase プロジェクトにウェブアプリを登録し、Authentication のログイン方法で Google を有効にします。承認済みドメインに `localhost` を追加します。
 2. 既存の `.env.local` がなければ `cp -n .env.example .env.local` を実行し、開発用ウェブアプリの設定を `NEXT_PUBLIC_FIREBASE_*` に記入します。OAuth クライアントの秘密鍵やサービスアカウントは使いません。
-3. 保存を試すときは開発用 Firestore で `users/{uid}/records/{date}` を本人だけが読み書きできることを確認してください。旧メールアドレス形式の記録は移行しません。ルールとデータ設計の検証は [#13](https://github.com/o-kabe12/calplog/issues/13) で行います。
+3. 保存を試すときは開発用 Firestore で `users/{uid}/entries/{date}_{id}` を本人だけが読み書きできることを確認してください。旧メールアドレス形式の記録は移行しません。[データ構造・権限・同期の仕様](docs/firestore.md)を参照してください。
 4. サーバーを再起動し、空の状態と入力後の両方で Google ログインを試します。当日の入力がある場合だけ確認が出ます。キャンセルすると入力が残り、成功するとゲストの入力を破棄してホームに戻ります。マイページからログアウトし、別のアカウントで前の記録が表示されないことを確認します。
 
 `pnpm test` では Firebase SDK をモックして認証・切替・同期の待機を検証します。実際のログインや本番データは不要です。
+
+## Firestore のローカル検証
+
+Java 25 と Node.js 24 を使います。`java -version` を確認し、`pnpm test:firestore` を実行してください。初回は npx で Firebase CLI 16.0.1 とエミュレーターを取得します。テストは `demo-calplog` の `127.0.0.1:8080` に限定し、完了後に停止します。Firebase ログインや `.env.local` は不要です。CI でも同じテストを実行します。
 
 ## 独立して実行できる検査
 
@@ -109,4 +113,4 @@ Next.js App Router を継続します。`@/*` は `src/*` を参照します。�
 - `src/features/<機能名>` に食事・記録・目標などのUI、フック、計算処理とテストをまとめます。
 - `src/components` は機能をまたいで使う共通UI、`src/lib` は Firebase 接続などの共有処理に使います。
 
-既存の SWR・Zustand は機能別の移行まで使用します。今後の採用技術と選定理由は[技術選定メモ](docs/tech-stack.md)にまとめています。
+既存の Zustand は機能別の移行まで使用します。今後の採用技術と選定理由は[技術選定メモ](docs/tech-stack.md)にまとめています。

@@ -55,7 +55,7 @@ Prettier と Playwright の画像比較はローカルで実行でき、外部�
 
 ## 移行の順序
 
-[環境構築 #9](https://github.com/o-kabe12/calplog/issues/9) では既存機能を維持する。テストは #10、共通UIは #11、認証の移行は [#12](https://github.com/o-kabe12/calplog/issues/12)、FirestoreとSWRは #13、ゲスト状態とZustandは #15 で段階的に切り替える。
+[環境構築 #9](https://github.com/o-kabe12/calplog/issues/9) では既存機能を維持する。テストは #10、共通UIは #11、認証の移行は [#12](https://github.com/o-kabe12/calplog/issues/12)、Firestoreの購読とSWR廃止は [#13](firestore.md)、ゲスト状態とZustandは #15 で段階的に切り替える。
 
 ## 環境構築時の互換性メモ
 

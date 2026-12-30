@@ -1,5 +1,14 @@
 "use client";
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import {
+  Fragment,
+  useRef,
+  useSyncExternalStore,
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   GoogleAuthProvider,
   onAuthStateChanged,
@@ -8,8 +17,8 @@ import {
   type User,
 } from "firebase/auth";
 import { waitForPendingWrites } from "firebase/firestore";
-import { SWRConfig } from "swr";
-import { toast } from "react-toastify";
+import { EntrySync } from "../records/sync";
+
 import { getClientAuth, getClientDb } from "../../lib/firebase";
 import {
   startGuest,
@@ -23,6 +32,7 @@ type AuthState = {
   busy: boolean;
   login: () => Promise<void>;
   logout: () => Promise<void>;
+  sync: EntrySync;
 };
 const AuthContext = createContext<AuthState | null>(null);
 export function useAuth() {
@@ -30,10 +40,23 @@ export function useAuth() {
   if (!context) throw new Error("AuthProvider is required");
   return context;
 }
-const cache = { provider: () => new Map() };
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null | undefined>(undefined);
+  const [sync, setSync] = useState(() => new EntrySync());
+  const status = useSyncExternalStore(sync.subscribe, sync.snapshot, sync.snapshot);
+  const attempt = useRef<symbol | null>(null);
+  const [waiting, setWaiting] = useState(false);
+  useEffect(() => {
+    const update = () => sync.setOffline(!navigator.onLine);
+    update();
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, [sync]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -46,7 +69,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (next) startMember();
         else startGuest();
         previous = uid;
-        toast.dismiss();
+        attempt.current = null;
+        setWaiting(false);
+        setBusy(false);
+        setSync(new EntrySync());
         setError("");
       }
       setUser(next);
@@ -121,32 +147,70 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  function cancelWait() {
+    attempt.current = null;
+    sync.unlock();
+    setWaiting(false);
+    setBusy(false);
+  }
   async function logout() {
-    if (!user || busy) return;
+    if (!user || busy || attempt.current) return;
+    const token = Symbol();
+    attempt.current = token;
     setError("");
     setBusy(true);
+    setWaiting(true);
     try {
       const auth = getClientAuth();
       if (!auth || auth.currentUser?.uid !== user.uid) return;
-      await waitForPendingWrites(getClientDb());
-      if (auth.currentUser?.uid === user.uid) await signOut(auth);
+      await sync.drain(() => waitForPendingWrites(getClientDb()));
+      if (attempt.current !== token || auth.currentUser?.uid !== user.uid) return;
+      setWaiting(false);
+      await signOut(auth);
     } catch {
-      setError("同期またはログアウトに失敗しました。接続を確認して再試行してください。");
+      if (attempt.current === token)
+        setError("同期またはログアウトに失敗しました。接続を確認して再試行してください。");
     } finally {
-      setBusy(false);
+      if (attempt.current === token) cancelWait();
     }
   }
-
+  const labels = {
+    idle: "",
+    saving: "保存中…",
+    waiting: "同期待ちです。接続が戻るまでこの画面を開いたままにしてください。",
+    saved: "保存済み",
+    failed: "保存に失敗しました。",
+  };
   return (
-    <AuthContext.Provider value={{ user, login, logout, busy }}>
+    <AuthContext.Provider value={{ user, login, logout, busy, sync }}>
       {error && (
         <p className="bg-white p-3 text-center text-red-800" role="alert">
           {error}
         </p>
       )}
-      <SWRConfig key={user?.uid ?? "guest"} value={cache}>
-        {children}
-      </SWRConfig>
+      {user && (waiting || status !== "idle") && (
+        <div className="bg-white text-center text-gray-900 p-2">
+          <span role="status">{waiting ? "同期後にログアウトします。" : labels[status]}</span>
+          {waiting ? (
+            <button className="underline p-2" onClick={cancelWait}>
+              待機を取り消す
+            </button>
+          ) : (
+            status === "failed" && (
+              <button
+                className="underline p-2"
+                onClick={() => {
+                  setError("");
+                  sync.retry();
+                }}
+              >
+                保存を再試行
+              </button>
+            )
+          )}
+        </div>
+      )}
+      <Fragment key={user?.uid ?? "guest"}>{children}</Fragment>
     </AuthContext.Provider>
   );
 }
