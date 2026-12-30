@@ -1,3 +1,5 @@
+import { prepareRows, writeRows, type MealItem } from "../menus/storage";
+import { validEntry } from "./useToday";
 import { useLibrary } from "../library/useLibrary";
 import { recordMeal } from "../library/storage";
 import { useEffect, useState } from "react";
@@ -82,5 +84,16 @@ export function useMealWrites(uid: string, day: string) {
     const target = doc(getClientDb(), "users", uid, "portions", key);
     return !busy && sync.save("portion_" + key, () => setDoc(target, { grams }), true);
   }
-  return { add, weights, remember, library };
+  const groups = {
+    uid,
+    add: (items: MealItem[]) => {
+      if (busy || day > localDay() || !items.length) return null;
+      const rows = prepareRows(day, items);
+      if (!rows.every(validEntry)) return null;
+      return sync.save("group_" + rows[0].id, () => writeRows(getClientDb(), uid, rows))
+        ? rows
+        : null;
+    },
+  };
+  return { add, weights, remember, library, groups };
 }

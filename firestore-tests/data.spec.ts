@@ -234,3 +234,45 @@ it("登録・星・履歴を本人に限定し、編集・削除と基準変更�
   const history = await getDocs(query(collection(db, root + "history"), orderBy("usedAt", "desc")));
   expect(history.docs.map((d) => d.id)).toEqual(["food_01088", "direct_milk"]);
 });
+
+it("メニューの更新・削除で子の食材を残さず、追加済みの明細は保持する", async () => {
+  const { saveMenu, prepareRows, writeRows } = await import("../src/features/menus/storage");
+  const uid = "menus";
+  const db = collection(env.authenticatedContext(uid).firestore(), "users").firestore;
+  const rice = { ...food, unit: "g" as const };
+  const menu = { id: "lunch", name: "お弁当", keys: [], items: [rice, { ...rice, name: "卵" }] };
+  const ref = collection(db, "users", uid, "menus", menu.id, "items");
+  await saveMenu(db, uid, menu);
+  const keys = (await getDocs(ref)).docs.map((d) => d.id);
+  expect(keys).toHaveLength(2);
+  await writeRows(db, uid, prepareRows(day, menu.items));
+  await saveMenu(db, uid, { ...menu, keys, items: [rice] });
+  expect((await getDocs(ref)).size).toBe(1);
+  await saveMenu(db, uid, { ...menu, keys }, true);
+  expect((await getDocs(ref)).empty).toBe(true);
+  expect((await getDocs(collection(db, "users", uid, "entries"))).size).toBe(2);
+});
+it("一括追加は不正な明細があれば全件失敗し、応答消失後の再送でも重複しない", async () => {
+  const { prepareRows, writeRows } = await import("../src/features/menus/storage");
+  const uid = "retry";
+  const db = collection(env.authenticatedContext(uid).firestore(), "users").firestore;
+  const rice = { ...food, unit: "g" as const };
+  const rows = prepareRows(day, [rice, rice]);
+  const ref = collection(db, "users", uid, "entries");
+  await assertFails(writeRows(db, uid, [rows[0], { ...rows[1], quantity: 0 }]));
+  expect((await getDocs(ref)).empty).toBe(true);
+  const sync = new EntrySync();
+  let attempts = 0;
+  sync.save("group", async () => {
+    await writeRows(db, uid, rows);
+    if (++attempts === 1) throw new Error("lost response");
+  });
+  await expect(sync.drain(async () => {})).rejects.toThrow();
+  sync.unlock();
+  sync.retry();
+  await sync.drain(async () => {});
+  expect(attempts).toBe(2);
+  expect((await getDocs(ref)).size).toBe(2);
+  await writeRows(db, uid, prepareRows(day, [rice]));
+  expect((await getDocs(ref)).size).toBe(3);
+});

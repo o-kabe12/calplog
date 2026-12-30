@@ -154,6 +154,7 @@ function DayMeals({ uid, day, rows }: { uid: string; day: string; rows: SavedEnt
       )}
       <AddMeal
         {...props}
+        existing={rows}
         count={rows.length}
         trigger={<Button className="mt-5">食事を追加</Button>}
       />

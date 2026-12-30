@@ -159,3 +159,39 @@
 .library-tabs [value="history"]::after {
   width: 3em;
 }
+.library-tabs[data-menus="true"] {
+  grid-template-columns: 0.7fr 1.15fr 1.3fr 1fr;
+  font-size: clamp(12px, 3.5vw, 14px);
+}
+.library-tabs [data-state="active"]::after {
+  max-width: 90%;
+}
+.cp-modal.meal[data-group="copy"] {
+  min-height: min(630px, 93dvh, calc(var(--available, 100dvh) - 8px));
+}
+.cp-modal.meal[data-group="group"] {
+  min-height: min(550px, 93dvh, calc(var(--available, 100dvh) - 8px));
+}
+.menu-stepper .cp-button[data-tone="soft"] {
+  background: var(--surface);
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+.menu-manager .cp-control {
+  border: 0;
+  min-height: 54px;
+}
+.menu-manager .menu-summary {
+  min-height: 105px;
+}
+.cp-ui .cp-row.menu-item {
+  min-height: 60px;
+  padding: 7px 0;
+}
+.meal[data-group="copy"] .cp-row {
+  min-height: 65px;
+}
+.meal[data-group="copy"] .mt-auto {
+  padding-bottom: env(safe-area-inset-bottom);
+}
