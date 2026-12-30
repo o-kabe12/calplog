@@ -1,22 +1,17 @@
 "use client";
-import FoodCalculator from "./component/FoodCalculator";
-import Header from "./component/Header";
+import { useAuth } from "@/features/auth/AuthProvider";
+import { Home } from "@/features/home/Home";
+import { useMemberDay } from "@/features/home/useMemberDay";
 
-export default function Home() {
-  return (
-    <>
-      <Header />
-      <main className="py-12 px-6 max-w-[1200px] mx-auto w-full">
-        <div className="max-w-2xl mx-auto">
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100 text-center mb-3">
-            CalPlog
-          </h1>
-          <p className="text-center text-gray-600 dark:text-gray-300 mb-12">
-            １日のカロリーとタンパク質を簡単に計算・記録できるアプリです。
-          </p>
-          <FoodCalculator />
-        </div>
-      </main>
-    </>
+export default function Page() {
+  const { user, today, addGuest } = useAuth();
+  return user ? (
+    <Member key={today.day} uid={user.uid} day={today.day} />
+  ) : (
+    <Home key={today.day} rows={today.rows} add={addGuest} unavailable={today.unavailable} />
   );
+}
+function Member({ uid, day }: { uid: string; day: string }) {
+  const member = useMemberDay(uid, day);
+  return <Home rows={member.data} add={member.add} member={member} />;
 }

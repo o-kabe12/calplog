@@ -1,0 +1,130 @@
+"use client";
+import { Navigation, dock } from "@/features/home/Navigation";
+import { Surface } from "@/components/ui/overlay";
+import { useEntries } from "@/features/records/useEntries";
+import { useAuth } from "@/features/auth/AuthProvider";
+import { redirect } from "next/navigation";
+
+import RecordCard from "../component/RecordCard";
+import { sumRows, displayTotals } from "@/features/foods/calculate";
+import type { SavedEntry } from "@/features/records/entries";
+import { useState, useMemo } from "react";
+import FilteredTabs from "../component/FilteredTabs";
+
+const FILTER_ALL = "all";
+
+export default function MyPage() {
+  const { user } = useAuth();
+  if (!user) redirect("/");
+  return (
+    <Surface>
+      <div className="min-h-dvh pb-24">
+        <Records uid={user.uid} />
+      </div>
+      <div className={dock}>
+        <Navigation />
+      </div>
+    </Surface>
+  );
+}
+function Records({ uid }: { uid: string }) {
+  const [day, setDay] = useState<string | null>(null);
+  const { data, error, isLoading } = useEntries(uid, day);
+  const records = useMemo(() => {
+    const groups = new Map<string, SavedEntry[]>();
+    for (const row of data ?? []) {
+      const rows = groups.get(row.date) ?? [];
+      rows.push(row);
+      groups.set(row.date, rows);
+    }
+    return Array.from(groups, ([date, rows]) => ({ date, ...sumRows(rows) }));
+  }, [data]);
+
+  const [selectedMonth, setSelectedMonth] = useState<string>(FILTER_ALL);
+
+  const recordMonthList = useMemo(() => {
+    return [...new Set(records.map((record) => record.date.slice(0, 7)))];
+  }, [records]);
+
+  const filteredRecords = useMemo(() => {
+    return selectedMonth === FILTER_ALL
+      ? records
+      : records.filter((record) => record.date.slice(0, 7) === selectedMonth);
+  }, [records, selectedMonth]);
+
+  const handleMonthClick = (month: string) => {
+    setSelectedMonth(month);
+  };
+
+  const renderPageLayout = (content: React.ReactNode) => (
+    <>
+      <main className="py-12 px-6 max-w-[1200px] mx-auto">
+        <div className="max-w-2xl mx-auto text-center">{content}</div>
+      </main>
+    </>
+  );
+
+  if (day)
+    return renderPageLayout(
+      <>
+        <button onClick={() => setDay(null)} className="underline mb-5">
+          記録一覧に戻る
+        </button>
+        <h1 className="text-xl font-bold">{day} の食事</h1>
+        {error ? (
+          <p role="alert">読み込みに失敗しました。</p>
+        ) : isLoading ? (
+          <p>読み込み中...</p>
+        ) : !data?.length ? (
+          <p>記録はありません。</p>
+        ) : (
+          <ul>
+            {data.map((row) => (
+              <li className="py-3 border-b break-words" key={row.id}>
+                {row.name}　{row.quantity} {row.unit}　{displayTotals(row).calories} kcal ／{" "}
+                {displayTotals(row).protein} g
+              </li>
+            ))}
+          </ul>
+        )}
+      </>,
+    );
+  if (isLoading) {
+    return renderPageLayout(<p className="text-gray-500">読み込み中...</p>);
+  }
+
+  if (error) {
+    return renderPageLayout(<p className="text-red-500">データの読み込みに失敗しました。</p>);
+  }
+
+  return (
+    <>
+      <main className="py-12 px-6 max-w-[1200px] mx-auto">
+        <div className="max-w-2xl mx-auto">
+          <h1 className="text-2xl font-bold mb-8">記録</h1>
+          {!records.length && <p>記録はありません。</p>}{" "}
+          <FilteredTabs
+            recordMonthList={recordMonthList}
+            selectedMonth={selectedMonth}
+            handleMonthClick={handleMonthClick}
+            filterAllValue={FILTER_ALL}
+          />
+          <div className="space-y-4">
+            {filteredRecords.map((record) => (
+              <div key={record.date}>
+                <RecordCard record={record} />
+                <button
+                  className="underline p-2"
+                  aria-label={record.date + "の明細を見る"}
+                  onClick={() => setDay(record.date)}
+                >
+                  明細を見る
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      </main>
+    </>
+  );
+}

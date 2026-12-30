@@ -2,7 +2,7 @@ import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AuthProvider, useAuth } from "../src/features/auth/AuthProvider";
-import { useFoodCalculatorStore as store, startMember } from "../src/lib/foodCalculatorStore";
+import { useState } from "react";
 
 type Account = { uid: string } | null;
 const sdk = vi.hoisted(() => ({
@@ -34,19 +34,38 @@ function update(user: Account) {
   act(() => sdk.notify(user));
 }
 function Probe() {
-  const { user, login, logout, busy } = useAuth();
+  const { user, login, logout, busy, today, addGuest } = useAuth();
+  const [draft, setDraft] = useState("");
   return (
-    <button onClick={user ? logout : login} disabled={busy}>
-      {user?.uid ?? "guest"}
-    </button>
+    <>
+      <input aria-label="下書き" value={draft} onChange={(e) => setDraft(e.target.value)} />
+      <span
+        onClick={() =>
+          addGuest({
+            date: today.day,
+            name: "昨日の食材",
+            quantity: 120,
+            unit: "g",
+            calories: 100,
+            protein: 1,
+          })
+        }
+      >
+        追加
+      </span>
+      <output>{today.rows.length}</output>
+      <button onClick={user ? logout : login} disabled={busy}>
+        {user?.uid ?? "guest"}
+      </button>
+    </>
   );
 }
 beforeEach(() => {
   vi.resetAllMocks();
   sdk.auth.currentUser = null;
-  startMember();
+
   localStorage.clear();
-  vi.spyOn(window, "confirm").mockReturnValue(true);
+
   render(
     <AuthProvider>
       <Probe />
@@ -63,7 +82,7 @@ it("初期判定中は情報を出さず、空のゲストは確認不要でロ�
   expect(screen.queryByRole("button")).toBeNull();
   update(null);
   await click();
-  expect(window.confirm).not.toHaveBeenCalled();
+  expect(screen.queryByRole("dialog")).toBeNull();
   expect(sdk.popup).toHaveBeenCalledOnce();
   update({ uid: "A" });
   expect(screen.getByText("A")).toBeTruthy();
@@ -72,29 +91,33 @@ it("初期判定中は情報を出さず、空のゲストは確認不要でロ�
 });
 it("確認のキャンセル・Googleの中断・通信失敗では保持し、認証成功でだけゲスト入力を破棄する", async () => {
   update(null);
-  store.getState().updateEntry(0, "grams", "120");
+  act(() => screen.getByText("追加").click());
   const key = localStorage.key(0)!;
-  vi.mocked(window.confirm).mockReturnValueOnce(false);
+  const confirm = async () => {
+    await click();
+    await userEvent.setup().click(screen.getByText("ログインする"));
+  };
   await click();
+  await userEvent.setup().click(screen.getByText("キャンセル"));
   expect(sdk.popup).not.toHaveBeenCalled();
   sdk.popup.mockRejectedValueOnce(
     Object.assign(new Error(), { code: "auth/popup-closed-by-user" }),
   );
-  await click();
+  await confirm();
   expect(screen.queryByRole("alert")).toBeNull();
   sdk.popup.mockRejectedValueOnce(new Error());
-  await click();
+  await confirm();
   expect(screen.getByRole("alert")).toBeTruthy();
   expect(localStorage.getItem(key)).toContain("120");
-  expect(store.getState().entries[0].grams).toBe("120");
-  await click();
+  expect(screen.getByRole("status").textContent).toBe("1");
+  await confirm();
   update({ uid: "A" });
   expect(localStorage.getItem(key)).toBeNull();
-  expect(store.getState().entries[0].grams).toBe("");
+  expect(screen.getByRole("status").textContent).toBe("0");
 });
 it("同期完了を待機し、ログアウト・再ログイン・アカウント切替で前の入力を表示しない", async () => {
   update({ uid: "A" });
-  store.getState().updateFreeEntry(0, "name", "Aの食事");
+  await userEvent.setup().type(screen.getByRole("textbox"), "Aの下書き");
   expect(localStorage.length).toBe(0);
   const pending = Promise.withResolvers<void>();
   sdk.sync.mockReturnValueOnce(pending.promise);
@@ -103,12 +126,12 @@ it("同期完了を待機し、ログアウト・再ログイン・アカウン�
   pending.resolve();
   await waitFor(() => expect(sdk.signOut).toHaveBeenCalledOnce());
   update(null);
-  expect(store.getState().freeEntries[0].name).toBe("");
+  expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe("");
   update({ uid: "A" });
-  store.getState().updateEntry(0, "grams", "100");
+  await userEvent.setup().type(screen.getByRole("textbox"), "Aの下書き");
   update({ uid: "B" });
   expect(screen.getByText("B")).toBeTruthy();
-  expect(store.getState().entries[0].grams).toBe("");
+  expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe("");
 });
 it("同期中にアカウントが切り替わっても別ユーザーをログアウトさせない", async () => {
   update({ uid: "A" });
@@ -125,18 +148,18 @@ it("日付が変わったら前日分を引き継がない", async () => {
   try {
     vi.setSystemTime(new Date(2026, 0, 1, 23, 59, 59));
     update(null);
-    store.getState().updateFreeEntry(0, "name", "昨日の食材");
+    act(() => screen.getByText("追加").click());
     const key = localStorage.key(0)!;
     act(() => {
       vi.advanceTimersByTime(1000);
     });
     expect(localStorage.getItem(key)).toBeNull();
-    expect(store.getState().freeEntries[0].name).toBe("");
+    expect(screen.getByRole("status").textContent).toBe("0");
   } finally {
     vi.useRealTimers();
   }
   await click();
-  expect(window.confirm).not.toHaveBeenCalled();
+  expect(screen.queryByRole("dialog")).toBeNull();
 });
 
 it("同期失敗時はログアウトせず再試行できる", async () => {
@@ -159,4 +182,20 @@ it("待機を取り消したら同期完了後もログインを維持し、改�
   expect(sdk.signOut).not.toHaveBeenCalled();
   await click();
   expect(sdk.signOut).toHaveBeenCalledOnce();
+});
+
+it("起動と画面復帰で期限切れの明細を破棄する", () => {
+  localStorage.setItem("calplog:guest", JSON.stringify({ day: "2020-01-01", rows: [] }));
+  update(null);
+  expect(localStorage.length).toBe(0);
+  act(() => screen.getByText("追加").click());
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(Date.now() + 86400000);
+    act(() => window.dispatchEvent(new Event("pageshow")));
+    expect(localStorage.length).toBe(0);
+    expect(screen.getByRole("status").textContent).toBe("0");
+  } finally {
+    vi.useRealTimers();
+  }
 });

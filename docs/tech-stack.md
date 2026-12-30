@@ -12,7 +12,7 @@
 | 機能を追加しても変更箇所を追えるようにする       | Feature-based Architecture                                | 食事、目標、履歴などの機能ごとにUI・フック・計算・テストを近くに置く。複数機能で使うものだけを共有層へ出す。                                                             |
 | Googleログインと記録の所有者を一致させる         | Firebase Authentication、Cloud Firestore、Security Rules  | Firebase SDK の認証状態を Context で共有し、記録の所有者は UID で識別する。本人以外が読み書きできないことはEmulator Suiteで検証する。                                    |
 | 入力直後に結果を表示し、通信復旧時に保存する     | Firebase SDK、独自のReactフック                           | 日付とUIDを指定して購読し、画面の切り替えで解除する。SWRのキャッシュとの二重管理を避ける。ローカル反映と同期完了を区別し、再試行や日付変更で二重登録がないか確認する。   |
-| 画面の合計と明細を一致させる                     | React標準機能、ゲスト用localStorage                       | 合計は明細から計算する。シートの開閉や入力中の値は画面内で管理し、Zustandを外す。ゲストの当日明細のみブラウザに保存し、日付変更と復帰時に期限を確認する。                |
+| 画面の合計と明細を一致させる                     | React標準機能、ゲスト用localStorage                       | 合計は明細から計算する。シートの開閉や入力中の値は画面内で管理し、Zustandは使用しない。ゲストの当日明細のみブラウザに保存し、日付変更と復帰時に期限を確認する。          |
 | 入力に迷わず、キーボードでも操作できるようにする | Radix UI、Tailwind CSS、独自UI、Storybook                 | フォーカス制御などは既存の部品を活用し、配色・余白・タップ領域はアプリに合わせる。主要部品の両テーマ、未入力、エラーを並べて確認する。                                   |
 | 食材の単位や量を間違えにくくする                 | React Hook Form、Zod                                      | 入力状態と検証ルールを分ける。例えば100mlあたりの値と今回飲んだ量を区別し、空欄・ゼロ・負の値の扱いをテストできる。                                                      |
 | スマホからすぐ開けるようにする                   | PWA、Vercel Hobby                                         | ホーム画面から起動でき、今の公開環境を活用できる。実機で起動と入力を確認し、公開前に利用条件を確認する。課金とAI機能は今回の対象外。                                     |
@@ -55,7 +55,7 @@ Prettier と Playwright の画像比較はローカルで実行でき、外部�
 
 ## 移行の順序
 
-[環境構築 #9](https://github.com/o-kabe12/calplog/issues/9) では既存機能を維持する。テストは #10、共通UIは #11、認証の移行は [#12](https://github.com/o-kabe12/calplog/issues/12)、Firestoreの購読とSWR廃止は [#13](firestore.md)、ゲスト状態とZustandは #15 で段階的に切り替える。
+[環境構築 #9](https://github.com/o-kabe12/calplog/issues/9) では既存機能を維持する。テストは #10、共通UIは #11、認証の移行は [#12](https://github.com/o-kabe12/calplog/issues/12)、Firestoreの購読とSWR廃止は [#13](firestore.md)、ゲスト状態とZustandは #15 で切り替えた。
 
 ## 環境構築時の互換性メモ
 
