@@ -1,0 +1,200 @@
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/noto-sans-jp";
+
+.cp-ui {
+  color-scheme: light dark;
+  --surface: light-dark(#fff, #101714);
+  --ink: light-dark(#17241f, #f1f6f3);
+  --secondary: light-dark(#586a62, #b6c6bf);
+  --action: light-dark(#11664e, #72dbb4);
+  --soft: light-dark(#eef5f1, #1d332b);
+  --field: light-dark(#f2f5f3, #222e29);
+  --rule: light-dark(#dfe7e2, #35453e);
+  --danger: light-dark(#ad382e, #ff9389);
+  --gutter: min(5.65vw, 22px);
+  --gap: 16px;
+  --radius: 12px;
+  font:
+    400 1rem/1.5 "Inter Variable",
+    "Noto Sans JP Variable",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.cp-ui[data-theme="light"] {
+  color-scheme: light;
+}
+.cp-ui[data-theme="dark"] {
+  color-scheme: dark;
+}
+.cp-ui :focus-visible {
+  outline: 3px solid var(--action);
+  outline-offset: 2px;
+}
+.cp-ui button {
+  cursor: pointer;
+  min-height: 44px;
+  min-width: 44px;
+}
+.cp-ui button:disabled,
+.cp-ui input:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.cp-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 99px;
+  padding: 10px 16px;
+  font-weight: 600;
+  color: var(--action);
+}
+.cp-button[data-tone="primary"] {
+  min-height: 54px;
+  color: var(--surface);
+  background: var(--action);
+  font-size: 17px;
+  width: 100%;
+}
+.cp-button[data-tone="soft"] {
+  background: var(--soft);
+}
+.cp-button[data-tone="danger"],
+.cp-error {
+  color: var(--danger);
+}
+.cp-button:enabled:active {
+  transform: translateY(1px);
+}
+.cp-label {
+  display: block;
+  font-weight: 600;
+  font-size: 14px;
+  min-width: 0;
+}
+.cp-control {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  border-radius: var(--radius);
+  background: var(--field);
+  padding: 0 14px;
+  margin-top: 8px;
+  min-height: 50px;
+  color: var(--secondary);
+  border: 1px solid currentColor;
+}
+.cp-control input {
+  width: 100%;
+  min-width: 0;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 500;
+  min-height: 46px;
+}
+.cp-control input::placeholder {
+  color: var(--secondary);
+}
+.cp-control:focus-within {
+  outline: 2px solid var(--action);
+  outline-offset: 1px;
+}
+.cp-control input:focus-visible {
+  outline: none;
+}
+.cp-control:has([aria-invalid="true"]) {
+  border-color: var(--danger);
+}
+.cp-error {
+  display: block;
+  margin-top: 4px;
+  font-size: 14px;
+}
+.cp-options {
+  display: flex;
+  gap: 2px;
+  border-radius: var(--radius);
+  background: var(--field);
+  padding: 4px;
+}
+.cp-options button {
+  flex: 1;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.cp-options [data-state="active"],
+.cp-options [data-state="on"] {
+  background: var(--surface);
+  color: var(--action);
+  box-shadow: inset 0 -3px var(--action);
+  font-weight: 700;
+}
+.cp-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 68px;
+  border-bottom: 1px solid var(--rule);
+  padding: 10px 0;
+}
+.cp-muted {
+  font-size: 14px;
+  color: var(--secondary);
+}
+.cp-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(10 27 19 / 0.4);
+  z-index: 50;
+}
+.cp-modal {
+  position: fixed;
+  z-index: 51;
+  width: min(92vw, 420px);
+  max-height: 90dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 24px;
+  padding: var(--gutter);
+}
+.cp-modal[data-kind="sheet"] {
+  top: auto;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: min(100%, 540px);
+  border-radius: 24px 24px 0 0;
+  padding-bottom: calc(var(--gutter) + env(safe-area-inset-bottom));
+  max-height: 95dvh;
+}
+.cp-modal[data-kind="sheet"]::before {
+  content: "";
+  display: block;
+  width: 38px;
+  height: 5px;
+  border-radius: 9px;
+  background: var(--rule);
+  margin: -8px auto 8px;
+}
+@media (min-width: 768px) {
+  .cp-modal[data-kind="sheet"] {
+    bottom: 50%;
+    transform: translate(-50%, 50%);
+    border-radius: 24px;
+  }
+  .cp-modal[data-kind="sheet"]::before {
+    display: none;
+  }
+}
+@media (forced-colors: active) {
+  .cp-options :is([data-state="on"], [data-state="active"]) {
+    text-decoration: underline;
+  }
+}

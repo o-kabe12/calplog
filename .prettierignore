@@ -9,3 +9,4 @@ pnpm-lock.yaml
 playwright-report/
 test-results/
 tests/visual/__screenshots__/
+storybook-static/
