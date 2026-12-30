@@ -18,7 +18,8 @@ export const authOptions: NextAuthOptions = {
   },
   // セッションのコールバックを追加して、Firebase Admin SDK が必要とするメールアドレスをトークンに含める
   callbacks: {
-    async session({ session, token }: { session: Session; token: JWT }) { // ここで型を明示する
+    async session({ session, token }: { session: Session; token: JWT }) {
+      // ここで型を明示する
       if (session.user) {
         session.user.email = token.email || session.user.email;
       }

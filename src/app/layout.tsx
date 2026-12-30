@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { Providers } from "./component/providers";
-import { FirebaseInitializer } from "@/components/FirebaseInitializer"; 
+import { FirebaseInitializer } from "@/components/FirebaseInitializer";
 import { ToastContainer } from "react-toastify";
 
 export const metadata: Metadata = {
   title: "CalPlog - TOP",
   description: "カロリーとタンパク質を簡単に計算・記録できるアプリです。",
-  keywords: ["カロリー", "タンパク質", "計算", "記録", "アプリ","calplog"],
+  keywords: ["カロリー", "タンパク質", "計算", "記録", "アプリ", "calplog"],
   openGraph: {
     title: "CalPlog",
     description: "カロリーとタンパク質を簡単に計算・記録できるアプリです。",
@@ -18,11 +18,11 @@ export const metadata: Metadata = {
         url: "https://calplog.vercel.app/ogp.jpg",
         width: 1280,
         height: 670,
-        alt: "CalPlog OGP Image"
-      }
+        alt: "CalPlog OGP Image",
+      },
     ],
     locale: "ja_JP",
-    type: "website"
+    type: "website",
   },
 };
 
@@ -35,11 +35,9 @@ export default function RootLayout({
     <html lang="ja">
       <body>
         <Providers>
-          <FirebaseInitializer>
-            {children}
-          </FirebaseInitializer>
+          <FirebaseInitializer>{children}</FirebaseInitializer>
           <ToastContainer />
-          </Providers>
+        </Providers>
       </body>
     </html>
   );

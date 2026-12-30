@@ -1,0 +1,7 @@
+# Firebase is configured explicitly. protobufjs only checks the version range.
+# Use the platform binaries in the lockfile for Tailwind and unrs-resolver.
+allowBuilds:
+  "@firebase/util": false
+  "@tailwindcss/oxide": false
+  protobufjs: false
+  unrs-resolver: false
