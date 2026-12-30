@@ -2,8 +2,6 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/features/auth/AuthProvider";
 
-import { ToastContainer } from "react-toastify";
-
 export const metadata: Metadata = {
   title: "CalPlog - TOP",
   description: "カロリーとタンパク質を簡単に計算・記録できるアプリです。",
@@ -34,10 +32,7 @@ export default function RootLayout({
   return (
     <html lang="ja">
       <body>
-        <AuthProvider>
-          {children}
-          <ToastContainer />
-        </AuthProvider>
+        <AuthProvider>{children}</AuthProvider>
       </body>
     </html>
   );

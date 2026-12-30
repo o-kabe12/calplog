@@ -1,36 +1,31 @@
-import { doc, setDoc } from "firebase/firestore";
+import { entryWrite, localDay } from "@/features/records/entries";
 import { getClientDb } from "@/lib/firebase";
 import { useAuth } from "@/features/auth/AuthProvider";
 import Link from "next/link";
-import { toast } from "react-toastify";
 
 export function SaveButton({ result }: { result: { calories: number; protein: number } }) {
-  const { user, busy } = useAuth();
+  const { user, busy, sync } = useAuth();
 
-  const handleSave = async () => {
-    if (!user || busy) {
-      alert("ログインしていません！");
-      return;
-    }
+  const valid =
+    Number.isFinite(result.calories) &&
+    result.calories >= 0 &&
+    result.calories <= 100000 &&
+    Number.isFinite(result.protein) &&
+    result.protein >= 0 &&
+    result.protein <= 10000;
 
-    const today = new Date().toLocaleDateString("ja-JP", {
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }); //　記録用の日付フォーマット(xx/xx/xx)
-    const formattedToday = today.replace(/\//g, "-"); // db用 YYYY-MM-DD形式に変換
-    try {
-      await setDoc(doc(getClientDb(), "users", user.uid, "records", formattedToday), {
-        calories: result.calories,
-        protein: result.protein,
-        date: today,
-      });
-      toast.success("保存しました！", { autoClose: 1000, hideProgressBar: true });
-    } catch (e) {
-      console.error(e);
-      toast.error("保存に失敗しました", { autoClose: 1000, hideProgressBar: true });
-    }
-  };
+  function handleSave() {
+    if (!user || busy || !valid) return;
+    const date = localDay();
+    // The current calculator replaces one daily total until itemized input in #15.
+    const write = entryWrite(
+      getClientDb(),
+      user.uid,
+      { date, name: "本日の計算結果", unit: "食", quantity: 1, ...result },
+      "calculator",
+    );
+    sync.save(write.key, write.run);
+  }
 
   return (
     <div className="mt-8">
@@ -41,9 +36,13 @@ export function SaveButton({ result }: { result: { calories: number; protein: nu
         >
           ログインして記録を始める
         </Link>
+      ) : !valid ? (
+        <p role="alert" className="text-red-800">
+          数値を確認し、計算し直してください。
+        </p>
       ) : (
         <button
-          disabled={busy}
+          disabled={busy || ["saving", "waiting", "failed"].includes(sync.snapshot())}
           onClick={handleSave}
           className="block w-full max-w-md mx-auto px-6 py-3 bg-gray-900 text-white rounded-lg hover:bg-gray-800 transition-colors duration-200 cursor-pointer"
         >

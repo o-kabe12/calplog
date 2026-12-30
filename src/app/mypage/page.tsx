@@ -1,23 +1,13 @@
 "use client";
 import Header from "../component/Header";
-import { collection, getDocs } from "firebase/firestore";
+import { useEntries } from "@/features/records/useEntries";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { redirect } from "next/navigation";
-import { getClientDb } from "@/lib/firebase";
-import useSWR from "swr";
+
 import RecordCard from "../component/RecordCard";
 import { RecordType } from "@/types";
 import { useState, useMemo } from "react";
 import FilteredTabs from "../component/FilteredTabs";
-
-const fetchRecords = async (uid: string): Promise<RecordType[]> => {
-  const ref = collection(getClientDb(), "users", uid, "records");
-  const snapshot = await getDocs(ref);
-
-  const data = snapshot.docs.map((doc) => doc.data() as RecordType);
-  data.sort((a, b) => b.date.localeCompare(a.date));
-  return data;
-};
 
 const FILTER_ALL = "all";
 
@@ -27,11 +17,22 @@ export default function MyPage() {
   return <Records uid={user.uid} />;
 }
 function Records({ uid }: { uid: string }) {
-  const {
-    data: records = [],
-    error,
-    isLoading,
-  } = useSWR(["records", uid], () => fetchRecords(uid));
+  const [day, setDay] = useState<string | null>(null);
+  const { data, error, isLoading } = useEntries(uid, day);
+  const records = useMemo(() => {
+    const totals = new Map<string, RecordType>();
+    for (const row of data ?? []) {
+      const current = totals.get(row.date) ?? { date: row.date, calories: 0, protein: 0 };
+      current.calories += row.calories;
+      current.protein += row.protein;
+      totals.set(row.date, current);
+    }
+    return Array.from(totals.values(), (r) => ({
+      ...r,
+      calories: Math.round(r.calories),
+      protein: Math.round(r.protein * 10) / 10,
+    }));
+  }, [data]);
 
   const [selectedMonth, setSelectedMonth] = useState<string>(FILTER_ALL);
 
@@ -58,6 +59,30 @@ function Records({ uid }: { uid: string }) {
     </>
   );
 
+  if (day)
+    return renderPageLayout(
+      <>
+        <button onClick={() => setDay(null)} className="underline mb-5">
+          記録一覧に戻る
+        </button>
+        <h1 className="text-xl font-bold">{day} の食事</h1>
+        {error ? (
+          <p role="alert">読み込みに失敗しました。</p>
+        ) : isLoading ? (
+          <p>読み込み中...</p>
+        ) : !data?.length ? (
+          <p>記録はありません。</p>
+        ) : (
+          <ul>
+            {data.map((row) => (
+              <li className="py-3 border-b break-words" key={row.id}>
+                {row.name}　{row.quantity} {row.unit}　{row.calories} kcal ／ {row.protein} g
+              </li>
+            ))}
+          </ul>
+        )}
+      </>,
+    );
   if (isLoading) {
     return renderPageLayout(<p className="text-gray-500">読み込み中...</p>);
   }
@@ -86,7 +111,16 @@ function Records({ uid }: { uid: string }) {
 
           <div className="space-y-4">
             {filteredRecords.map((record) => (
-              <RecordCard key={record.date} record={record} />
+              <div key={record.date}>
+                <RecordCard record={record} />
+                <button
+                  className="underline p-2"
+                  aria-label={record.date + "の明細を見る"}
+                  onClick={() => setDay(record.date)}
+                >
+                  明細を見る
+                </button>
+              </div>
             ))}
           </div>
         </div>

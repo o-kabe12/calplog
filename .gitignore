@@ -46,3 +46,7 @@ next-env.d.ts
 /playwright-report/
 /test-results/
 storybook-static/
+
+# Local Firebase Emulator Suite
+.firebase/
+*-debug.log

@@ -16,7 +16,8 @@
     "vrt:update": "playwright test tests/visual --update-snapshots=changed",
     "storybook": "storybook dev -p 6006 --no-open",
     "build-storybook": "storybook build -o storybook-static",
-    "test:ui": "playwright test --config=playwright.ui.config.ts"
+    "test:ui": "playwright test --config=playwright.ui.config.ts",
+    "test:firestore": "npx --yes firebase-tools@16.0.1 emulators:exec --only firestore --project demo-calplog \"pnpm exec vitest run --config vitest.firestore.config.mts\""
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.1",
@@ -29,12 +30,11 @@
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-toastify": "^11.0.5",
-    "swr": "^2.3.4",
     "zustand": "^5.0.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@firebase/rules-unit-testing": "4.0.1",
     "@playwright/test": "1.66.1",
     "@storybook/react-vite": "^11.1.2",
     "@tailwindcss/postcss": "^4",
