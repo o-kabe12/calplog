@@ -19,6 +19,7 @@ import {
   serverTimestamp,
   getDocs,
   query,
+  orderBy,
   where,
   disableNetwork,
   enableNetwork,
@@ -190,4 +191,46 @@ it("通信待ちに連続追加・編集・取消を行い、日付変更後も�
   expect((await getDocs(rows)).docs.map((d) => [d.id, d.data().date, d.data().quantity])).toEqual([
     [first.id, day, 200],
   ]);
+});
+
+it("登録・星・履歴を本人に限定し、編集・削除と基準変更が明細に遡及しない", async () => {
+  const { recordMeal, storeProduct } = await import("../src/features/library/storage");
+  const uid = "library";
+  const db = collection(env.authenticatedContext(uid).firestore(), "users").firestore;
+  const other = env.authenticatedContext("other").firestore();
+  const product = { name: "オーツミルク", basis: "100ml" as const, calories: 46, protein: 1.2 };
+  const saved = {
+    name: product.name,
+    date: day,
+    quantity: 200,
+    unit: "ml" as const,
+    calories: 92,
+    protein: 2.4,
+  };
+  const id = "my_oat";
+  const root = "users/" + uid + "/";
+  await recordMeal(db, uid, day + "_oat", saved, { id, product, favorite: true });
+  for (const key of ["foods", "favorites", "history"]) {
+    await assertFails(getDocs(collection(other, root + key)));
+    expect((await getDocs(collection(db, root + key))).size).toBe(1);
+  }
+  expect((await getDoc(doc(db, root + "foods/" + id))).data()).toEqual(product);
+  expect((await getDoc(doc(db, root + "favorites/" + id))).data()?.quantity).toBe(100);
+  expect((await getDoc(doc(db, root + "history/" + id))).data()?.item.quantity).toBe(200);
+  await storeProduct(db, uid, id, { ...product, calories: 50 }, false);
+  expect((await getDoc(doc(db, root + "favorites/" + id))).exists()).toBe(false);
+  const getMeal = async () => (await getDoc(doc(db, root + "entries/" + day + "_oat"))).data();
+  expect(await getMeal()).toEqual(saved);
+  await storeProduct(db, uid, id, null, false);
+  expect(await getMeal()).toEqual(saved);
+  for (const key of ["foods", "favorites", "history"])
+    expect((await getDocs(collection(db, root + key))).empty).toBe(true);
+  const rice = { ...entry, foodId: "01088", standard: 150, unit: "杯" as const, quantity: 1 };
+  await recordMeal(db, uid, day + "_rice", rice, { id: "food_01088" });
+  await setDoc(doc(db, root + "portions/01088_cup"), { grams: 180 });
+  expect((await getDoc(doc(db, root + "entries/" + day + "_rice"))).data()).toEqual(rice);
+  await recordMeal(db, uid, day + "_again", saved, { id: "direct_milk" });
+  await recordMeal(db, uid, day + "_rice2", rice, { id: "food_01088" });
+  const history = await getDocs(query(collection(db, root + "history"), orderBy("usedAt", "desc")));
+  expect(history.docs.map((d) => d.id)).toEqual(["food_01088", "direct_milk"]);
 });

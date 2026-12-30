@@ -103,3 +103,59 @@
     outline: 2px solid Highlight;
   }
 }
+.library-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  font-size: 14px;
+  color: var(--secondary);
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 8px;
+}
+.library-tabs button:first-child {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  border-radius: 12px;
+  background: var(--field);
+  padding: 0 14px;
+  margin-bottom: 8px;
+}
+.library-tabs [data-state="active"] {
+  font-weight: 700;
+  color: var(--action);
+  box-shadow: inset 0 -3px var(--action);
+}
+.cp-modal.meal[data-library="list"] {
+  min-height: min(562px, 94dvh, calc(var(--available, 100dvh) - 8px));
+  outline: none;
+}
+.meal .library-items .cp-row {
+  min-height: 70px;
+  gap: 6px;
+}
+.library-manage .cp-muted {
+  font-size: 13px;
+}
+.library-tabs button:first-child {
+  height: 46px;
+}
+.library-tabs [data-state="active"] {
+  position: relative;
+  box-shadow: none;
+}
+.library-tabs [data-state="active"]::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 5em;
+  height: 3px;
+  background: currentColor;
+  border-radius: 1px;
+}
+.library-tabs [value="history"]::after {
+  width: 3em;
+}

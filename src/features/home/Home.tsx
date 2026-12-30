@@ -44,14 +44,20 @@ function Metric({
 type Props = {
   rows?: SavedEntry[];
   add: SaveMeal;
-  member?: Omit<ReturnType<typeof useMemberDay>, "remember" | "weights"> &
-    Partial<Pick<ReturnType<typeof useMemberDay>, "weights" | "remember">>;
+  member?: Omit<ReturnType<typeof useMemberDay>, "remember" | "weights" | "library"> &
+    Partial<Pick<ReturnType<typeof useMemberDay>, "weights" | "remember" | "library">>;
   unavailable?: boolean;
 };
 export function Home({ rows, add, member, unavailable }: Props) {
   const { login, busy, today } = useAuth();
   const [all, setAll] = useState(false);
-  const props = { day: today.day, add, weights: member?.weights, remember: member?.remember };
+  const props = {
+    library: member?.library,
+    day: today.day,
+    add,
+    weights: member?.weights,
+    remember: member?.remember,
+  };
   const totals = sumRows(rows ?? []);
   const weight = member?.weight;
   return (

@@ -5,7 +5,7 @@ import { Button } from "../../components/ui/controls";
 import { portions } from "../foods/portions";
 import { convert, displayTotals } from "../foods/calculate";
 import type { Food } from "../foods/catalog";
-import { portionKey } from "../foods/FoodSearchEntries";
+import { portionKey } from "../library/model";
 import type { Entry, SavedEntry } from "../records/entries";
 import { validEntry } from "./useToday";
 
@@ -63,21 +63,26 @@ type Props = {
   day: string;
   food?: Food;
   original?: SavedEntry;
+  initial?: Entry;
   weights?: Record<string, number>;
   remember?: (key: string, n: number) => boolean;
   save: (entry: Entry) => boolean;
   remove: () => void;
 };
-export function Amount({ day, food, original, weights, remember, save, remove }: Props) {
+export function Amount({ day, food, original, initial, weights, remember, save, remove }: Props) {
   const portion = food && portions[food.id];
-  const key = food ? portionKey(food) : "";
+  const key = food ? portionKey(food.id) : "";
   const [standard, setStandard] = useState(
     original?.standard ?? weights?.[key] ?? portion?.grams ?? 100,
   );
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(String(standard));
-  const [unit, setUnit] = useState<Entry["unit"]>(original?.unit ?? portion?.unit ?? "g");
-  const [value, setValue] = useState(String(original?.quantity ?? (portion ? 1 : 100)));
+  const [unit, setUnit] = useState<Entry["unit"]>(
+    original?.unit ?? initial?.unit ?? portion?.unit ?? "g",
+  );
+  const [value, setValue] = useState(
+    String(original?.quantity ?? initial?.quantity ?? (portion ? 1 : 100)),
+  );
   const name = original?.name ?? food?.label;
   const quantity = Number(value);
   let row: Entry | undefined;

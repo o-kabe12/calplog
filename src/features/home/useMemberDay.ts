@@ -1,3 +1,5 @@
+import { useLibrary } from "../library/useLibrary";
+import { recordMeal } from "../library/storage";
 import { useEffect, useState } from "react";
 import {
   collection,
@@ -64,9 +66,12 @@ export function useMealWrites(uid: string, day: string) {
       ),
     [uid],
   );
-  const add: SaveMeal = (entry, id, action) => {
+  const library = useLibrary(uid);
+  const add: SaveMeal = (entry, id, action, registration) => {
     if (busy || entry.date !== day || day > localDay() || !id.startsWith(day + "_")) return false;
     const target = doc(getClientDb(), "users", uid, "entries", id);
+    if (action === "add" && registration)
+      return sync.save(id, () => recordMeal(target.firestore, uid, id, entry, registration));
     return sync.save(
       id,
       () => (action === "delete" ? deleteDoc(target) : setDoc(target, entry)),
@@ -77,5 +82,5 @@ export function useMealWrites(uid: string, day: string) {
     const target = doc(getClientDb(), "users", uid, "portions", key);
     return !busy && sync.save("portion_" + key, () => setDoc(target, { grams }), true);
   }
-  return { add, weights, remember };
+  return { add, weights, remember, library };
 }
