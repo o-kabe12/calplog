@@ -24,13 +24,14 @@ Corepack が利用できない場合は [pnpm のインストール手順](https
 
 ## Googleログインと開発用Firebase
 
-現行版は NextAuth.js でGoogle認証した後、サーバーでカスタムトークンを発行します。[認証の移行](https://github.com/o-kabe12/calplog/issues/12)まで次の設定が必要です。
+Firebase Authentication の Google ログインを使います。接続設定がない環境でもゲストとして計算できます。
 
-1. 開発専用の Firebase プロジェクトでウェブアプリを登録し、Authentication と Cloud Firestore を準備します。開発用アカウントを使い、現行の保存先 `users/{email}/records/{date}` を本人だけが読み書きできるようにします。
-2. 既存の `.env.local` がない場合のみ `cp -n .env.example .env.local` でテンプレートをコピーします。ウェブアプリの設定を対応する `NEXT_PUBLIC_FIREBASE_*` に記入します。
-3. 開発用Google OAuthクライアントに `http://localhost:3000/api/auth/callback/google` を登録し、`GOOGLE_CLIENT_ID` と `GOOGLE_CLIENT_SECRET` を設定します。`NEXTAUTH_URL` は `http://localhost:3000`、`NEXTAUTH_SECRET` は `openssl rand -base64 32` で生成した開発専用の値を使います。
-4. 同じ開発用プロジェクトのサービスアカウントから project_id、client_email、private_key を対応する `FIREBASE_ADMIN_SDK_*` に設定します。秘密鍵の改行は `\n` 形式にも対応します。サービスアカウントのファイルはリポジトリ外に保管し、秘密情報を `NEXT_PUBLIC_*` や `.env.example` に入れないでください。
-5. 開発サーバーを再起動し、ログイン、計算結果の保存、マイページでの再表示を開発用データで確認します。
+1. 開発用 Firebase プロジェクトにウェブアプリを登録し、Authentication のログイン方法で Google を有効にします。承認済みドメインに `localhost` を追加します。
+2. 既存の `.env.local` がなければ `cp -n .env.example .env.local` を実行し、開発用ウェブアプリの設定を `NEXT_PUBLIC_FIREBASE_*` に記入します。OAuth クライアントの秘密鍵やサービスアカウントは使いません。
+3. 保存を試すときは開発用 Firestore で `users/{uid}/records/{date}` を本人だけが読み書きできることを確認してください。旧メールアドレス形式の記録は移行しません。ルールとデータ設計の検証は [#13](https://github.com/o-kabe12/calplog/issues/13) で行います。
+4. サーバーを再起動し、空の状態と入力後の両方で Google ログインを試します。当日の入力がある場合だけ確認が出ます。キャンセルすると入力が残り、成功するとゲストの入力を破棄してホームに戻ります。マイページからログアウトし、別のアカウントで前の記録が表示されないことを確認します。
+
+`pnpm test` では Firebase SDK をモックして認証・切替・同期の待機を検証します。実際のログインや本番データは不要です。
 
 ## 独立して実行できる検査
 
@@ -56,7 +57,7 @@ Corepack が利用できない場合は [pnpm のインストール手順](https
 
 `pnpm test` で Vitest と React Testing Library を実行します。白米150g、卵1個、自由入力120 kcal・8.5 gを合算した結果（448 kcal・18.4 g）や、入力欄の編集・追加・削除を確認します。
 
-ブラウザテストには開発用の接続情報も不要です。環境変数ファイルを置かないクリーンな作業ディレクトリで、以下の順に実行してください。Playwright はテストごとに新しいブラウザ環境を作り、セッションをゲストに固定して外部通信を遮断します。
+ブラウザテストには開発用の接続情報も不要です。環境変数ファイルを置かないクリーンな作業ディレクトリで、以下の順に実行してください。Playwright はテストごとに新しいブラウザ環境を作り、新規ブラウザのゲストとして外部通信を遮断します。
 
 ```sh
 pnpm exec playwright install --only-shell chromium
@@ -108,4 +109,4 @@ Next.js App Router を継続します。`@/*` は `src/*` を参照します。�
 - `src/features/<機能名>` に食事・記録・目標などのUI、フック、計算処理とテストをまとめます。
 - `src/components` は機能をまたいで使う共通UI、`src/lib` は Firebase 接続などの共有処理に使います。
 
-既存の NextAuth.js・SWR・Zustand は機能別の移行まで使用します。今後の採用技術と選定理由は[技術選定メモ](docs/tech-stack.md)にまとめています。
+既存の SWR・Zustand は機能別の移行まで使用します。今後の採用技術と選定理由は[技術選定メモ](docs/tech-stack.md)にまとめています。

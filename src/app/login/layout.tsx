@@ -1,7 +1,4 @@
-import { FirebaseInitializer } from "@/components/FirebaseInitializer";
-import { Providers } from "../component/providers";
-import { Metadata } from "next";
-
+import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "CalPlog - login",
   description: "カロリーとタンパク質を簡単に計算・記録できるアプリです。",
@@ -24,18 +21,6 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
-  return (
-    <html lang="ja">
-      <body>
-        <Providers>
-          <FirebaseInitializer>{children}</FirebaseInitializer>
-        </Providers>
-      </body>
-    </html>
-  );
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return children;
 }

@@ -1,7 +1,8 @@
 "use client";
 import Header from "../component/Header";
 import { collection, getDocs } from "firebase/firestore";
-import { useSession } from "next-auth/react";
+import { useAuth } from "@/features/auth/AuthProvider";
+import { redirect } from "next/navigation";
 import { getClientDb } from "@/lib/firebase";
 import useSWR from "swr";
 import RecordCard from "../component/RecordCard";
@@ -9,8 +10,8 @@ import { RecordType } from "@/types";
 import { useState, useMemo } from "react";
 import FilteredTabs from "../component/FilteredTabs";
 
-const fetchRecords = async (email: string): Promise<RecordType[]> => {
-  const ref = collection(getClientDb(), "users", email, "records");
+const fetchRecords = async (uid: string): Promise<RecordType[]> => {
+  const ref = collection(getClientDb(), "users", uid, "records");
   const snapshot = await getDocs(ref);
 
   const data = snapshot.docs.map((doc) => doc.data() as RecordType);
@@ -21,16 +22,16 @@ const fetchRecords = async (email: string): Promise<RecordType[]> => {
 const FILTER_ALL = "all";
 
 export default function MyPage() {
-  const { data: session } = useSession();
-
+  const { user } = useAuth();
+  if (!user) redirect("/");
+  return <Records uid={user.uid} />;
+}
+function Records({ uid }: { uid: string }) {
   const {
     data: records = [],
     error,
     isLoading,
-  } = useSWR(session?.user?.email ? `records-${session.user.email}` : null, () => {
-    if (!session?.user?.email) throw new Error("No email found");
-    return fetchRecords(session.user.email);
-  });
+  } = useSWR(["records", uid], () => fetchRecords(uid));
 
   const [selectedMonth, setSelectedMonth] = useState<string>(FILTER_ALL);
 

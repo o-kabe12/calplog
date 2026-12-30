@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { useSession, signOut } from "next-auth/react";
+import { useAuth } from "@/features/auth/AuthProvider";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
 
 export default function Header() {
-  const { data: session } = useSession();
+  const { user, logout, busy } = useAuth();
   const pathname = usePathname();
   return (
     <header className="h-[60px] bg-white border-b border-gray-100">
@@ -15,13 +15,14 @@ export default function Header() {
         >
           CalPlog
         </Link>
-        {session ? (
+        {user ? (
           pathname === "/mypage" ? (
             <button
-              onClick={() => signOut({ callbackUrl: "/" })}
+              disabled={busy}
+              onClick={logout}
               className="px-5 py-2 bg-gray-900 text-white rounded-lg hover:bg-gray-800 transition-colors duration-200 md:cursor-pointer"
             >
-              ログアウト
+              {busy ? "同期待ち…" : "ログアウト"}
             </button>
           ) : (
             <Link
