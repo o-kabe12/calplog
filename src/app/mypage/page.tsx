@@ -1,4 +1,6 @@
 "use client";
+import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { redirect } from "next/navigation";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { Navigation, dock } from "@/features/home/Navigation";
@@ -13,6 +15,11 @@ export default function MyPage() {
       <main className="min-h-dvh max-w-xl mx-auto px-[var(--gutter)] py-8">
         <h1 className="text-2xl font-bold mb-8">マイページ</h1>
         <p className="mb-5">{user.displayName || user.email}</p>
+        <h2 className="cp-muted mt-10">食事の管理</h2>
+        <Link href="/mypage/foods" className="cp-row justify-between mb-8 font-semibold">
+          マイ食材
+          <ChevronRight size={19} />
+        </Link>
         <Button tone="soft" onClick={logout} disabled={busy}>
           ログアウト
         </Button>

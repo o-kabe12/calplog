@@ -1,3 +1,6 @@
+import { useState } from "react";
+import { FavoriteButton } from "../../components/ui/controls";
+import type { Product } from "../library/model";
 import { useForm, useWatch, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -39,11 +42,17 @@ export function Direct({
   day,
   name,
   save,
+  member = false,
+  manage,
 }: {
   day: string;
   name: string;
-  save: (row: Entry) => boolean;
+  save?: (row: Entry, options?: { product?: Product; favorite: boolean }) => boolean;
+  member?: boolean;
+  manage?: { product?: Product; favorite: boolean; store: (p: Product, favorite: boolean) => void };
 }) {
+  const [favorite, setFavorite] = useState(manage?.favorite ?? false);
+  const [remember, setRemember] = useState(false);
   const {
     register,
     control,
@@ -53,7 +62,7 @@ export function Direct({
     formState: { errors, isSubmitting },
   } = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: { name, basis: "1食", quantity: 1 },
+    defaultValues: { name, basis: "1食", quantity: 1, ...manage?.product },
   });
   const values = useWatch({ control });
   const checked = schema.safeParse(values);
@@ -68,11 +77,22 @@ export function Direct({
           e.preventDefault();
       }}
       onSubmit={handleSubmit((v) => {
-        if (result && save(convert(v, day)))
+        const product = { name: v.name, basis: v.basis, calories: v.calories, protein: v.protein };
+        if (manage) {
+          manage.store(product, favorite);
+          return;
+        }
+        if (
+          result &&
+          save?.(
+            convert(v, day),
+            member ? { product: remember ? product : undefined, favorite } : undefined,
+          )
+        )
           reset({ name: "", basis: "1食", quantity: 1, calories: NaN, protein: NaN });
       })}
     >
-      <p className="cp-muted">商品の栄養成分表示を見ながら入力できます。</p>
+      {!manage && <p className="cp-muted">商品の栄養成分表示を見ながら入力できます。</p>}
       <Field
         label="食材名・商品名"
         placeholder="食材名"
@@ -114,24 +134,57 @@ export function Direct({
           error={errors.protein?.message}
         />
       </div>
-      <Field
-        label="今回の分量"
-        unit={units[values.basis ?? "1食"]}
-        inputMode="decimal"
-        type="number"
-        step="any"
-        {...register("quantity", { valueAsNumber: true })}
-        error={errors.quantity?.message}
-      />
-      <p className="text-center font-semibold" role="status">
-        {result
-          ? result.calories + " kcal　/　タンパク質 " + result.protein.toFixed(1) + " g"
-          : row
-            ? "換算後の値が大きすぎます"
-            : "— kcal　/　タンパク質 — g"}
-      </p>
+      {!manage && (
+        <Field
+          label="今回の分量"
+          unit={units[values.basis ?? "1食"]}
+          inputMode="decimal"
+          type="number"
+          step="any"
+          {...register("quantity", { valueAsNumber: true })}
+          error={errors.quantity?.message}
+        />
+      )}
+      {member && (
+        <label className="flex items-center gap-3">
+          <input
+            type="checkbox"
+            className="size-5 accent-[var(--action)]"
+            checked={remember}
+            onChange={(e) => setRemember(e.target.checked)}
+          />
+          <span>
+            マイ食材に登録<span className="block cp-muted">次回から名前で検索できます</span>
+          </span>
+        </label>
+      )}
+      {(member || manage) && (
+        <div className="flex items-center gap-2">
+          <FavoriteButton
+            name={values.name || "この食材"}
+            selected={favorite}
+            onChange={setFavorite}
+          />
+          お気に入り
+        </div>
+      )}
+      {manage ? (
+        <p className="cp-muted">
+          {manage.product ? "これまでの食事記録は変わりません。" : "今日の食事には追加されません。"}
+        </p>
+      ) : (
+        <>
+          <p className="text-center font-semibold" role="status">
+            {result
+              ? result.calories + " kcal　/　タンパク質 " + result.protein.toFixed(1) + " g"
+              : row
+                ? "換算後の値が大きすぎます"
+                : "— kcal　/　タンパク質 — g"}
+          </p>
+        </>
+      )}
       <Button type="submit" disabled={isSubmitting || (!!row && !result)}>
-        追加する
+        {manage ? (manage.product ? "変更を保存" : "登録する") : "追加する"}
       </Button>
     </form>
   );

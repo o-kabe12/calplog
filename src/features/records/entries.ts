@@ -20,7 +20,12 @@ export type Entry = {
   quantity: number;
   unit: "g" | "ml" | "個" | "杯" | "食" | "パック" | "本" | "枚";
 };
-export type SaveMeal = (entry: Entry, id: string, action: "add" | "edit" | "delete") => boolean;
+export type SaveMeal = (
+  entry: Entry,
+  id: string,
+  action: "add" | "edit" | "delete",
+  registration?: import("../library/model").Registration,
+) => boolean;
 export type SavedEntry = Entry & { id: string };
 
 export function localDay(now = new Date()) {

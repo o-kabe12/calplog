@@ -8,11 +8,23 @@ import FoodSearch from "../foods/FoodSearchEntries";
 import { foodsById, type Food } from "../foods/catalog";
 import type { Entry, SavedEntry, SaveMeal } from "../records/entries";
 import { localDay } from "../records/entries";
+import { Choices, ProductAmount } from "../library/Choices";
+import {
+  catalogId,
+  foodOf,
+  productItem,
+  type Product,
+  type Choice,
+  type Library,
+  type Registration,
+} from "../library/model";
+import { validEntry } from "./useToday";
 import { Direct } from "./Direct";
 import { Amount } from "./Amount";
 import "./meal.css";
 
 type Props = {
+  library?: Library;
   day: string;
   add: SaveMeal;
   original?: SavedEntry;
@@ -35,6 +47,7 @@ export function AddMeal(props: Props) {
   );
 }
 function Sheet({
+  library,
   day,
   add,
   original,
@@ -45,7 +58,13 @@ function Sheet({
   close,
 }: Props & { close: () => void }) {
   const [query, setQuery] = useState("");
-  const [tab, setTab] = useState("search");
+  const [tab, setTab] = useState(library ? "history" : "search");
+  const [choice, setChoice] = useState<Choice>();
+  function select(item: Choice) {
+    submitted.current = false;
+    setChoice(item);
+    setFood(foodOf(item.id));
+  }
   const [name, setName] = useState("");
   const [food, setFood] = useState<Food | undefined>(
     original?.foodId ? foodsById.get(original.foodId) : undefined,
@@ -73,18 +92,42 @@ function Sheet({
       viewport?.removeEventListener("scroll", resize);
     };
   }, []);
-  function write(row: Entry, id: string, action: Parameters<SaveMeal>[2]) {
-    if (!ref.current || (!historical && day !== localDay()) || !add(row, id, action)) {
+  function write(
+    row: Entry,
+    id: string,
+    action: Parameters<SaveMeal>[2],
+    registration?: Registration,
+  ) {
+    if (
+      !ref.current ||
+      (!historical && day !== localDay()) ||
+      !(registration ? add(row, id, action, registration) : add(row, id, action))
+    ) {
       setError("保存できませんでした。日付と同期状態を確認してください。");
       return false;
     }
     setError("");
     return true;
   }
-  function save(row: Entry) {
+  function save(
+    row: Entry,
+    options?: { product?: Product; favorite: boolean },
+    source = choice?.id,
+  ) {
     if (submitted.current) return false;
     const id = original?.id ?? day + "_" + crypto.randomUUID();
-    if (!write(row, id, original ? "edit" : "add")) return false;
+    const registration =
+      library && !original
+        ? {
+            id:
+              source ??
+              (row.foodId
+                ? catalogId(row.foodId)
+                : (options?.product ? "my_" : "direct_") + crypto.randomUUID()),
+            ...options,
+          }
+        : undefined;
+    if (!validEntry(row) || !write(row, id, original ? "edit" : "add", registration)) return false;
     submitted.current = true;
     if (original) close();
     else {
@@ -92,16 +135,24 @@ function Sheet({
       setQuery("");
       setFood(undefined);
       setName("");
-      setTab("search");
+      setChoice(undefined);
+      if (tab === "direct") setTab(library ? "history" : "search");
     }
     return true;
   }
-  const choosing = food || original;
+  const searching = library && tab === "search";
+  const choosing = food || original || choice;
+  function quick(c: Choice) {
+    submitted.current = false;
+    if (!save({ ...c.item, date: day }, undefined, c.id))
+      setError("分量と保存状態を確認してください。");
+  }
   return (
     <Dialog.Content
       ref={ref}
       className="cp-ui cp-modal meal"
       data-kind="sheet"
+      data-library={library && !choosing && tab !== "direct" ? "list" : undefined}
       onOpenAutoFocus={(e) => {
         e.preventDefault();
         ref.current?.focus();
@@ -112,23 +163,49 @@ function Sheet({
           <button
             className="grid place-items-center"
             aria-label="戻る"
-            onClick={() => (original ? close() : setFood(undefined))}
+            onClick={() => {
+              if (original) close();
+              else {
+                setFood(undefined);
+                setChoice(undefined);
+              }
+            }}
           >
             <ChevronLeft />
           </button>
         )}
         <Dialog.Title className="text-lg font-bold">
-          {original ? "記録を編集" : food ? "分量を選ぶ" : "食事を追加"}
+          {original ? "記録を編集" : choosing ? "分量を選ぶ" : "食事を追加"}
         </Dialog.Title>
-        {choosing ? (
+        {searching && !choosing ? (
+          <Button
+            tone="text"
+            onClick={() => {
+              setTab("history");
+              setQuery("");
+            }}
+          >
+            戻る
+          </Button>
+        ) : choosing ? (
           <span className="w-11" />
         ) : (
           <Dialog.Close className="font-semibold text-[var(--action)]">完了</Dialog.Close>
         )}
       </header>
       <Dialog.Description className="sr-only">食材と分量を記録します。</Dialog.Description>
-      {choosing ? (
+      {choice && !food ? (
+        <ProductAmount
+          day={day}
+          item={choice.item}
+          basis={
+            library?.products[choice.id] ? productItem(library.products[choice.id]) : choice.item
+          }
+          save={save}
+        />
+      ) : choosing ? (
         <Amount
+          initial={choice ? { ...choice.item, date: day } : undefined}
           {...{ food, original, day, weights, remember, save }}
           remove={() => setConfirm(true)}
         />
@@ -142,18 +219,48 @@ function Sheet({
           }}
           className="min-h-0 flex flex-col"
         >
-          <Tabs.List aria-label="食事の入力方法" className="cp-options">
-            <Tabs.Trigger value="search">
-              <Search size={17} aria-hidden />
-              食材を検索
-            </Tabs.Trigger>
-            <Tabs.Trigger value="direct">
-              <Pencil size={17} aria-hidden />
-              直接入力
-            </Tabs.Trigger>
-          </Tabs.List>
+          {library?.error && <p role="alert">食材の読み込みに失敗しました。</p>}
+          {library ? (
+            <Tabs.List
+              aria-label="食事の入力方法"
+              className={searching ? "hidden" : "library-tabs"}
+            >
+              <Tabs.Trigger value="search">
+                <Search size={18} aria-hidden />
+                食材を検索
+              </Tabs.Trigger>
+              <Tabs.Trigger value="history">履歴</Tabs.Trigger>
+              <Tabs.Trigger value="favorites">お気に入り</Tabs.Trigger>
+              <Tabs.Trigger value="direct">直接入力</Tabs.Trigger>
+            </Tabs.List>
+          ) : (
+            <Tabs.List aria-label="食事の入力方法" className="cp-options">
+              <Tabs.Trigger value="search">
+                <Search size={17} aria-hidden />
+                食材を検索
+              </Tabs.Trigger>
+              <Tabs.Trigger value="direct">
+                <Pencil size={17} aria-hidden />
+                直接入力
+              </Tabs.Trigger>
+            </Tabs.List>
+          )}
+          {library &&
+            ["history", "favorites"].map((key) => (
+              <Tabs.Content key={key} className="min-h-0 overflow-auto" value={key}>
+                <Choices
+                  library={library}
+                  history={key === "history"}
+                  select={select}
+                  quick={quick}
+                  weights={weights}
+                />
+              </Tabs.Content>
+            ))}
           <Tabs.Content className="min-h-0 data-[state=active]:flex flex-col" value="search">
             <FoodSearch
+              library={library}
+              choose={select}
               query={query}
               change={setQuery}
               select={(item) => {
@@ -169,7 +276,7 @@ function Sheet({
             />
           </Tabs.Content>
           <Tabs.Content value="direct" className="overflow-auto mt-5">
-            <Direct day={day} name={name} save={save} />
+            <Direct member={!!library} day={day} name={name} save={save} />
           </Tabs.Content>
         </Tabs.Root>
       )}
@@ -178,7 +285,7 @@ function Sheet({
           {error}
         </p>
       )}
-      {!choosing && last ? (
+      {!choosing && last && (!library || tab === "favorites" || tab === "history") ? (
         <div className="meal-toast" role="status">
           <span>{last.name}を追加しました</span>
           <button
