@@ -26,6 +26,10 @@ const names: Record<string, string[]> = {
   "10253": ["本マグロ（天然・赤身・生）", "鮪", "マグロ"],
   "11077": ["牛もも肉（輸入・赤肉・生）", "牛肉", "牛もも"],
   "11130": ["豚もも肉（脂身つき・生）", "豚肉", "豚もも"],
+  "11224": ["鶏もも肉（皮なし・生）", "とりもも"],
+  "11227": ["鶏ささみ（生）", "とりささみ", "ささみ"],
+  "11230": ["鶏ひき肉（生）", "鶏ひき肉"],
+  "11219": ["鶏むね肉（皮つき・生）"],
   "11221": ["鶏もも肉（皮つき・生）", "鶏もも", "とりもも肉"],
   "06182": ["トマト（生）", "トマト"],
   "06214": ["にんじん（皮なし・生）", "人参", "にんじん"],
@@ -42,6 +46,7 @@ function normalize(value: string) {
     .toLowerCase()
     .replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 96))
     .replace(/鶏胸|とりむね/g, "鶏むね")
+    .replace(/^とり(?=もも|ささみ|肉|$)/g, "鶏")
     .replace(/茹で/g, "ゆで")
     .replace(/醤油/g, "しょうゆ")
     .replace(/[\s・()<>［］\[\]]/g, "");
@@ -119,6 +124,14 @@ export function searchFoods(query: string) {
   const words = query.trim().split(/\s+/).map(normalize).filter(Boolean);
   if (!words.length) return suggestions.map((id) => foodsById.get(id)!);
   const hits = catalog.filter((item) => words.every((word) => item.index.includes(word)));
+  if (words[0] === "鶏") {
+    const order = ["11220", "11224", "11227", "11219", "11230"];
+    return hits.sort(
+      (a, b) =>
+        (order.includes(a.id) ? order.indexOf(a.id) : 99) -
+        (order.includes(b.id) ? order.indexOf(b.id) : 99),
+    );
+  }
   const rank = (food: Food) =>
     food.id === words[0] ? 0 : food.exact.includes(words[0]) ? 1 : food.exact.length ? 2 : 3;
   return hits.sort((a, b) => rank(a) - rank(b));

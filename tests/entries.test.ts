@@ -52,3 +52,19 @@ it("未同期・拒否・再試行を区別し、再試行中の連打とログ�
   expect(sync.snapshot()).toBe("saved");
   expect(write).toHaveBeenCalledTimes(2);
 });
+it("遅延した登録の失敗を取り消し後に再送しない", async () => {
+  const sync = new EntrySync();
+  const pending = Promise.withResolvers<void>();
+  const first = vi.fn(() => pending.promise);
+  const remove = vi.fn(async () => {});
+  sync.save("day_uuid", first);
+  sync.save("day_uuid", remove, true);
+  await sync.drain(async () => {});
+  pending.reject(new Error("late"));
+  await Promise.resolve();
+  sync.unlock();
+  sync.retry();
+  expect(first).toHaveBeenCalledOnce();
+  expect(remove).toHaveBeenCalledOnce();
+  expect(sync.snapshot()).toBe("saved");
+});

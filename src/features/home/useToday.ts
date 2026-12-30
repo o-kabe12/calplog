@@ -6,6 +6,12 @@ type Today = { day: string; rows: SavedEntry[]; unavailable?: boolean };
 
 export function validEntry(row: Entry) {
   return (
+    (row.foodId === undefined || (typeof row.foodId === "string" && /^\d{5}$/.test(row.foodId))) &&
+    (row.standard === undefined ||
+      (row.foodId !== undefined &&
+        Number.isFinite(row.standard) &&
+        row.standard > 0 &&
+        row.standard <= 100000)) &&
     typeof row.name === "string" &&
     row.name.trim().length > 0 &&
     row.name.length <= 160 &&
@@ -92,7 +98,11 @@ export function useToday() {
       document.removeEventListener("visibilitychange", refresh);
     };
   }, [reset, today.day]);
-  function addGuest(entry: Entry) {
+  function addGuest(
+    entry: Entry,
+    id: string = crypto.randomUUID(),
+    action: "add" | "edit" | "delete" = "add",
+  ) {
     if (
       member.current ||
       entry.date !== localDay() ||
@@ -100,9 +110,17 @@ export function useToday() {
       !validEntry(entry)
     )
       return false;
+    const rows = current.current.rows;
+    const exists = rows.some((row) => row.id === id);
+    if (exists === (action === "add")) return false;
     const next = {
       day: entry.date,
-      rows: [{ ...entry, id: crypto.randomUUID() }, ...current.current.rows],
+      rows:
+        action === "delete"
+          ? rows.filter((row) => row.id !== id)
+          : action === "edit"
+            ? rows.map((row) => (row.id === id ? { ...entry, id } : row))
+            : [{ ...entry, id }, ...rows],
     };
     try {
       localStorage.setItem(key, JSON.stringify(next));

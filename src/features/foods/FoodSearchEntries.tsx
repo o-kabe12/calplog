@@ -1,190 +1,119 @@
-"use client";
-import { useState } from "react";
-import { Search } from "lucide-react";
-import type { FoodEntryInput } from "../../types";
-import { Field } from "../../components/ui/controls";
-import { CloseOverlay, Overlay } from "../../components/ui/overlay";
-import { foodsById, searchFoods, type Food } from "./catalog";
+import { useRef, useState } from "react";
+import { Search, X, ChevronRight } from "lucide-react";
+import { type Food, searchFoods } from "./catalog";
 import { portions } from "./portions";
-import { convert, displayTotals } from "./calculate";
+import { Button } from "../../components/ui/controls";
 
-function composition(food: Food) {
-  const format = (value: Food["protein"], unit: string) =>
-    value.value === null ? value.note : value.value + unit + (value.note ? "（推定）" : "");
-  return format(food.calories, " kcal") + " · タンパク質 " + format(food.protein, " g");
+export function portionKey(food: Food) {
+  const unit = portions[food.id]?.unit;
+  return food.id + "_" + (unit === "杯" ? "cup" : unit === "個" ? "piece" : "pack");
 }
-
-function FoodSearch({ select }: { select: (id: string) => void }) {
-  const [query, setQuery] = useState("");
-  const [limit, setLimit] = useState(20);
-  const results = searchFoods(query);
-  return (
-    <div className="mt-3">
-      <Field
-        type="search"
-        label="食品名・食品番号"
-        placeholder="例　ご飯、鶏むね、鮭 焼き"
-        icon={<Search aria-hidden size={20} />}
-        value={query}
-        onChange={(e) => {
-          setQuery(e.target.value);
-          setLimit(20);
-        }}
-      />
-      <p role="status" className="cp-muted my-4">
-        {!results.length
-          ? "該当する食材がありません。名前を短くするか、直接入力をお試しください。"
-          : query.trim()
-            ? results.length + " 件"
-            : "よく使う食材"}
-      </p>
-      <ul className="max-h-[48dvh] overflow-y-auto px-1">
-        {results.slice(0, limit).map((food) => (
-          <li key={food.id} className="border-b border-[var(--rule)]">
-            <CloseOverlay asChild>
-              <button
-                type="button"
-                className="block w-full text-left py-3"
-                onClick={() => select(food.id)}
-              >
-                <strong className="block">{food.label}</strong>
-                <span className="cp-muted block">
-                  No. {food.id}　100 g あたり {composition(food)}
-                </span>
-              </button>
-            </CloseOverlay>
-          </li>
-        ))}
-        {results.length > limit && (
-          <li>
-            <button
-              type="button"
-              className="w-full text-[var(--action)]"
-              onClick={() => setLimit(limit + 20)}
-            >
-              さらに表示
-            </button>
-          </li>
-        )}
-      </ul>
-    </div>
-  );
-}
-
-function Preview({ entry }: { entry: FoodEntryInput }) {
-  if (!entry.grams && !entry.units) return null;
-  let row;
-  try {
-    row = convert(entry);
-  } catch (error) {
-    return (
-      <p className="cp-error" role="status">
-        {error instanceof Error ? error.message : "分量を確認してください。"}
-      </p>
-    );
+export function label(food: Food) {
+  const match = food.label.match(/^(.+)（(.+)）$/);
+  if (food.name.includes("にわとり") && !match) {
+    const parts = food.name.split(" ");
+    const kind = parts[3];
+    const state = parts.slice(4).join("・");
+    return [
+      "鶏" + kind + (/^(もも|むね)$/.test(kind) ? "肉" : ""),
+      (parts[2].includes("親・") ? "親鶏・" : "") + state,
+    ];
   }
-  const { grams, calories, protein } = row;
-  const value = displayTotals({ calories: calories.toNumber(), protein: protein.toNumber() });
-  return (
-    <p className="cp-muted mt-2" role="status">
-      {grams.toString()} g　{value.calories} kcal · タンパク質 {value.protein} g
-    </p>
-  );
+  return match && food.id !== "01088" ? [match[1], match[2]] : [food.label, food.preparation ?? ""];
 }
-
-type Props = { entry: FoodEntryInput; change: (entry: FoodEntryInput) => void };
-const field = "min-w-0 h-11 rounded-xl px-3 bg-[var(--field)] border border-[var(--secondary)]";
-export default function FoodSearchEntry({ entry, change }: Props) {
-  const update = (key: keyof FoodEntryInput, value: string) => {
-    if (key === "foodId") change({ foodId: value, grams: "", units: "" });
-    else if (key === "unit") change({ ...entry, unit: value, grams: "", units: "" });
-    else change({ ...entry, [key]: value });
-  };
-  const food = foodsById.get(entry.foodId);
-  const portion = portions[entry.foodId];
-  const counted = portion && entry.unit === portion.unit;
+type Props = {
+  query: string;
+  change: (s: string) => void;
+  select: (food: Food) => void;
+  direct: () => void;
+  weights?: Record<string, number>;
+};
+export default function FoodSearch({ query, change, select, direct, weights }: Props) {
+  const [limit, setLimit] = useState(20);
+  const ref = useRef<HTMLInputElement>(null);
+  const active = !!query.trim();
+  const hits = searchFoods(query);
   return (
-    <div className="grid gap-3">
-      <div className="rounded-2xl border border-[var(--rule)] p-4 text-left">
-        <div className="flex items-center gap-2">
-          <Overlay
-            kind="sheet"
-            title="食材を検索"
-            description="食材名や食品番号から選びます。成分は可食部100gあたりです。"
-            trigger={
-              <button
-                type="button"
-                className="flex min-w-0 flex-1 gap-2 items-center font-semibold text-left text-[var(--action)]"
-                aria-label={"食材を検索　" + (food?.label ?? "未選択")}
-              >
-                <Search size={19} aria-hidden className="shrink-0" />
-                {food?.label ?? "食材を検索"}
-              </button>
-            }
+    <>
+      <div className="meal-search">
+        <Search size={19} aria-hidden />
+        <input
+          autoComplete="off"
+          ref={ref}
+          type="search"
+          aria-label="食材名を入力"
+          placeholder="食材名を入力"
+          enterKeyHint="search"
+          value={query}
+          onChange={(e) => {
+            change(e.target.value);
+            setLimit(20);
+          }}
+        />
+        {query && (
+          <button
+            aria-label="検索をクリア"
+            onClick={() => {
+              change("");
+              ref.current?.focus();
+            }}
           >
-            <FoodSearch
-              select={(id) => {
-                if (id !== entry.foodId) update("foodId", id);
-              }}
-            />
-          </Overlay>
-        </div>
-        {food && <p className="cp-muted mb-3">100 g あたり {composition(food)}</p>}
-        <div className="flex gap-2 items-center">
-          <input
-            aria-label="分量"
-            className={field + " w-0 flex-1"}
-            type="number"
-            inputMode="decimal"
-            step="any"
-            min="0"
-            placeholder="分量"
-            value={counted ? entry.units : entry.grams}
-            onChange={(e) => update(counted ? "units" : "grams", e.target.value)}
-          />
-          {portion ? (
-            <select
-              className={field}
-              aria-label="単位"
-              value={entry.unit ?? "g"}
-              onChange={(e) => update("unit", e.target.value)}
-            >
-              <option value="g">g</option>
-              <option value={portion.unit}>{portion.unit}</option>
-            </select>
-          ) : (
-            <span className="px-3">g</span>
-          )}
-        </div>
-        {counted && (
-          <label className="flex gap-2 items-center mt-2 text-sm">
-            1{portion.unit}あたり
-            <input
-              type="number"
-              step="any"
-              min="0"
-              inputMode="decimal"
-              className={field + " flex-1 w-0"}
-              value={entry.standard ?? portion.grams}
-              onChange={(e) => update("standard", e.target.value)}
-            />
-            g
-          </label>
+            <X size={18} />
+          </button>
         )}
-        <Preview entry={entry} />
       </div>
-      <p className="cp-muted text-xs leading-relaxed">
-        出典　文部科学省「
-        <a
-          className="underline"
-          href="https://www.mext.go.jp/a_menu/syokuhinseibun/mext_00001.html"
-          target="_blank"
-          rel="noreferrer"
-        >
-          日本食品標準成分表（八訂）増補2023年
-        </a>
-        」第2章。CalPlogが食品名・別名を整理し、可食部100gの値から換算。杯・個・パックの重量は変更できる目安です。
-      </p>
-    </div>
+      <div className="flex justify-between text-sm border-b border-[var(--rule)] pb-3">
+        <strong>{active ? "検索結果" : "食材の例"}</strong>
+        <span role="status" className="cp-muted">
+          {active && hits.length + " 件"}
+        </span>
+      </div>
+      {!hits.length ? (
+        <div className="text-center py-9">
+          <p className="mb-5">該当する食材がありません</p>
+          <Button tone="soft" onClick={direct}>
+            直接入力する
+          </Button>
+        </div>
+      ) : (
+        <ul className="min-h-0 overflow-y-auto overscroll-contain" key={query}>
+          {hits.slice(0, active ? limit : 4).map((food) => {
+            const [name, detail] = label(food);
+            const portion = portions[food.id];
+            const grams = weights?.[portionKey(food)] ?? portion?.grams ?? 100;
+            const basis = portion ? "1" + portion.unit + "（" + grams + " g）" : "100 g";
+            return (
+              <li key={food.id}>
+                <button onClick={() => select(food)} className="cp-row w-full text-left">
+                  <span className="flex-1 min-w-0">
+                    <strong className="block font-medium">{name}</strong>
+                    <span className="cp-muted block text-[13px]">
+                      {active
+                        ? detail
+                        : basis +
+                          " あたり　" +
+                          Math.round(((food.calories.value ?? 0) * grams) / 100) +
+                          " kcal"}
+                    </span>
+                  </span>
+                  {active ? (
+                    <ChevronRight size={20} className="text-[var(--secondary)]" aria-hidden />
+                  ) : (
+                    <span className="text-xs font-semibold text-[var(--action)]">分量を選ぶ</span>
+                  )}
+                </button>
+              </li>
+            );
+          })}
+          {active && hits.length > limit && (
+            <li>
+              <Button tone="text" onClick={() => setLimit(limit + 20)}>
+                さらに表示
+              </Button>
+            </li>
+          )}
+        </ul>
+      )}
+    </>
   );
 }

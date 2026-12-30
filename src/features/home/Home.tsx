@@ -2,10 +2,10 @@ import { useState } from "react";
 import { Plus, Utensils } from "lucide-react";
 import Decimal from "decimal.js";
 import { Button, Nutrient, FoodRow } from "../../components/ui/controls";
-import { Surface, Overlay } from "../../components/ui/overlay";
+import { Surface } from "../../components/ui/overlay";
 import { useAuth } from "../auth/AuthProvider";
 import { displayTotals, sumRows } from "../foods/calculate";
-import type { Entry, SavedEntry } from "../records/entries";
+import type { SaveMeal, SavedEntry } from "../records/entries";
 import type { useMemberDay } from "./useMemberDay";
 import { Navigation, dock } from "./Navigation";
 import { AddMeal } from "./AddMeal";
@@ -43,13 +43,15 @@ function Metric({
 }
 type Props = {
   rows?: SavedEntry[];
-  add: (entry: Entry) => boolean;
-  member?: ReturnType<typeof useMemberDay>;
+  add: SaveMeal;
+  member?: Omit<ReturnType<typeof useMemberDay>, "remember" | "weights"> &
+    Partial<Pick<ReturnType<typeof useMemberDay>, "weights" | "remember">>;
   unavailable?: boolean;
 };
 export function Home({ rows, add, member, unavailable }: Props) {
   const { login, busy, today } = useAuth();
   const [all, setAll] = useState(false);
+  const props = { day: today.day, add, weights: member?.weights, remember: member?.remember };
   const totals = sumRows(rows ?? []);
   const weight = member?.weight;
   return (
@@ -121,16 +123,25 @@ export function Home({ rows, add, member, unavailable }: Props) {
                   const v = displayTotals(row);
                   return (
                     <li key={row.id}>
-                      <FoodRow name={row.name} detail={row.quantity + " " + row.unit}>
-                        <div className="shrink-0 text-right">
-                          <strong>{v.calories} kcal</strong>
-                          <div className="cp-muted">
-                            <span aria-hidden>P </span>
-                            <span className="sr-only">タンパク質 </span>
-                            {v.protein.toFixed(1)} g
-                          </div>
-                        </div>
-                      </FoodRow>
+                      <AddMeal
+                        {...props}
+                        original={row}
+                        trigger={
+                          <button className="w-full text-left">
+                            <FoodRow name={row.name} detail={row.quantity + " " + row.unit}>
+                              <div className="shrink-0 text-right">
+                                <strong>{v.calories} kcal</strong>
+                                <div className="cp-muted">
+                                  <span aria-hidden>P </span>
+                                  <span className="sr-only">タンパク質 </span>
+                                  {v.protein.toFixed(1)} g
+                                </div>
+                              </div>
+                            </FoodRow>
+                            <span className="sr-only">記録を編集</span>
+                          </button>
+                        }
+                      />
                     </li>
                   );
                 })}
@@ -164,19 +175,16 @@ export function Home({ rows, add, member, unavailable }: Props) {
               : "この端末で今日の23:59まで保持されます。"}
           </p>
         )}
-        <Overlay
-          kind="sheet"
-          title="食事を追加"
-          description="食材を検索するか直接入力してください。"
+        <AddMeal
+          {...props}
+          count={rows?.length}
           trigger={
             <Button disabled={busy || !!member?.error || !rows} className="w-full mb-3">
               <Plus aria-hidden size={22} />
               食事を追加
             </Button>
           }
-        >
-          <AddMeal day={today.day} add={add} />
-        </Overlay>
+        />
         {member && <Navigation />}
       </footer>
     </Surface>
