@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { Providers } from "./component/providers";
-import { FirebaseInitializer } from "@/components/FirebaseInitializer";
+import { AuthProvider } from "@/features/auth/AuthProvider";
+
 import { ToastContainer } from "react-toastify";
 
 export const metadata: Metadata = {
@@ -34,10 +34,10 @@ export default function RootLayout({
   return (
     <html lang="ja">
       <body>
-        <Providers>
-          <FirebaseInitializer>{children}</FirebaseInitializer>
+        <AuthProvider>
+          {children}
           <ToastContainer />
-        </Providers>
+        </AuthProvider>
       </body>
     </html>
   );

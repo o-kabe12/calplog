@@ -13,7 +13,9 @@ const firebaseConfig = {
 
 // ゲストの計算・静的生成では Firebase の接続設定を必要としない。
 function getFirebaseApp() {
-  return getApps()[0] ?? initializeApp(firebaseConfig);
+  // Separate browser auth persistence from the previous custom-token app.
+  const name = "calplog-google";
+  return getApps().find((app) => app.name === name) ?? initializeApp(firebaseConfig, name);
 }
 
 export function getClientDb() {
@@ -21,5 +23,12 @@ export function getClientDb() {
 }
 
 export function getClientAuth() {
+  if (
+    !firebaseConfig.apiKey ||
+    !firebaseConfig.authDomain ||
+    !firebaseConfig.projectId ||
+    !firebaseConfig.appId
+  )
+    return null;
   return getAuth(getFirebaseApp());
 }

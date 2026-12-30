@@ -5,9 +5,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     test.use({ colorScheme });
 
     test("ゲストの入力前と計算後", async ({ page }) => {
-      const session = page.waitForResponse("**/api/auth/session");
       await page.goto("/");
-      await session;
       await expect(page.getByRole("link", { name: "ログイン", exact: true })).toBeVisible();
       await expect(page).toHaveScreenshot(`home-${colorScheme}.png`, { fullPage: true });
 
@@ -17,7 +15,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.getByRole("button", { name: "出力", exact: true }).click();
       await expect(page.getByText("120 kcal", { exact: true })).toBeVisible();
       await expect(page.getByText("8.5 g", { exact: true })).toBeVisible();
-      await expect(page.getByRole("link", { name: "ログインして結果を保存" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "ログインして記録を始める" })).toBeVisible();
       await page.mouse.move(0, 0);
       await expect(page).toHaveScreenshot(`result-${colorScheme}.png`, { fullPage: true });
     });

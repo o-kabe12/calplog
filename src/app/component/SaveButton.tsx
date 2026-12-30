@@ -1,14 +1,14 @@
 import { doc, setDoc } from "firebase/firestore";
 import { getClientDb } from "@/lib/firebase";
-import { useSession } from "next-auth/react";
+import { useAuth } from "@/features/auth/AuthProvider";
 import Link from "next/link";
 import { toast } from "react-toastify";
 
 export function SaveButton({ result }: { result: { calories: number; protein: number } }) {
-  const { data: session } = useSession();
+  const { user, busy } = useAuth();
 
   const handleSave = async () => {
-    if (!session?.user?.email) {
+    if (!user || busy) {
       alert("ログインしていません！");
       return;
     }
@@ -20,7 +20,7 @@ export function SaveButton({ result }: { result: { calories: number; protein: nu
     }); //　記録用の日付フォーマット(xx/xx/xx)
     const formattedToday = today.replace(/\//g, "-"); // db用 YYYY-MM-DD形式に変換
     try {
-      await setDoc(doc(getClientDb(), "users", session.user.email, "records", formattedToday), {
+      await setDoc(doc(getClientDb(), "users", user.uid, "records", formattedToday), {
         calories: result.calories,
         protein: result.protein,
         date: today,
@@ -34,15 +34,16 @@ export function SaveButton({ result }: { result: { calories: number; protein: nu
 
   return (
     <div className="mt-8">
-      {!session ? (
+      {!user ? (
         <Link
           href="/login"
           className="block w-full max-w-md mx-auto px-6 py-3 bg-gray-900 text-white text-center rounded-lg hover:bg-gray-800 transition-colors duration-200 cursor-pointer"
         >
-          ログインして結果を保存
+          ログインして記録を始める
         </Link>
       ) : (
         <button
+          disabled={busy}
           onClick={handleSave}
           className="block w-full max-w-md mx-auto px-6 py-3 bg-gray-900 text-white rounded-lg hover:bg-gray-800 transition-colors duration-200 cursor-pointer"
         >

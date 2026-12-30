@@ -2,9 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "../guest";
 
 test("ゲストがキーボードで計算でき、ホームにアクセシビリティ違反がない", async ({ page }) => {
-  const session = page.waitForResponse("**/api/auth/session");
   await page.goto("/");
-  await session;
   await expect(page.getByRole("heading", { name: "CalPlog" })).toBeVisible();
   const scan = async () => {
     const { violations } = await new AxeBuilder({ page })
@@ -34,4 +32,19 @@ test("ゲストがキーボードで計算でき、ホームにアクセシビ�
   await expect(page.getByText("120 kcal", { exact: true })).toBeVisible();
   await expect(page.getByText("8.5 g", { exact: true })).toBeVisible();
   await scan();
+});
+
+test("ログイン確認を取り消すと今日のゲスト入力が残る", async ({ page }) => {
+  await page.goto("/");
+  await page.getByPlaceholder("食材名", { exact: true }).fill("テスト食材");
+  await page.getByRole("link", { name: "ログイン", exact: true }).click();
+  const confirmation = page.waitForEvent("dialog");
+  const click = page.getByRole("button", { name: "Googleでログイン" }).click();
+  const dialog = await confirmation;
+  const message = dialog.message();
+  await dialog.dismiss();
+  await click;
+  expect(message).toContain("引き継がれません");
+  await page.goBack();
+  await expect(page.getByPlaceholder("食材名", { exact: true })).toHaveValue("テスト食材");
 });
