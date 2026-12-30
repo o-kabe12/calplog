@@ -13,6 +13,7 @@ export default defineConfig([
     ".pnpm-store/**",
     ".next/**",
     "out/**",
+    "storybook-static/**",
     "build/**",
     "coverage/**",
     "next-env.d.ts",
