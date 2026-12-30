@@ -79,7 +79,7 @@ pnpm vrt
 
 ## 依存関係の更新とCI
 
-[Quality](.github/workflows/quality.yml) はすべての PR と `develop`・`main` への push で、整形チェック、lint、型検査、単体・コンポーネントテスト、ビルド、E2E・アクセシビリティ検査、VRTを実行します。CIから基準画像は更新しません。
+[Quality](.github/workflows/quality.yml) はすべての PR と `develop`・`main` への push で、整形チェック、lint、型検査、単体・コンポーネントテスト、ビルド、E2E・アクセシビリティ検査、VRTを実行します。Ubuntu の `check` と macOS の画像比較 `visual` は並列に実行します。CIから基準画像は更新しません。
 
 [Dependabot](.github/dependabot.yml) は設定が main に入ると、毎週月曜の午前9時（日本時間）に pnpm の依存関係と GitHub Actions の更新を確認し、更新があれば `develop` 宛てに PR を作成します。初回は GitHub の Dependabot 更新ログで両方の実行結果を確認してください。pnpm は設定上 `npm` と指定します。マイナー・パッチ更新をまとめ、メジャー更新は個別に確認します。PR は自動マージしません。
 
