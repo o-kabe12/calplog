@@ -1,9 +1,11 @@
 import { defineConfig } from "@playwright/test";
 
-const baseURL = "http://127.0.0.1:3199";
+const port = process.env.RECORD_APP ? 3201 : 3199;
+const baseURL = "http://127.0.0.1:" + port;
 
 export default defineConfig({
   testDir: "./tests",
+  testIgnore: process.env.RECORD_APP ? [] : ["**/records/**"],
   testMatch: "**/*.spec.ts",
   forbidOnly: !!process.env.CI,
   updateSnapshots: "none",
@@ -32,7 +34,8 @@ export default defineConfig({
     { name: "desktop", use: { viewport: { width: 1440, height: 900 } } },
   ],
   webServer: {
-    command: "pnpm start --hostname 127.0.0.1 --port 3199",
+    command: "pnpm start --hostname 127.0.0.1 --port " + port,
+    cwd: process.env.RECORD_APP,
     url: baseURL,
     reuseExistingServer: false,
   },

@@ -15,15 +15,20 @@ export const metrics = ["calories", "protein"] as const;
 export const labels = { calories: "カロリー", protein: "タンパク質" };
 export const units = { calories: "kcal", protein: "g" } as const;
 
+export function metricStatus(key: keyof Goals, value: number, target?: number | null) {
+  if (!target) return "目標なし";
+  if (key === "protein") return value >= target ? "達成" : "不足";
+  const kcal = new Decimal(value);
+  if (kcal.lt(new Decimal(target).times("0.9"))) return "不足";
+  return kcal.gt(new Decimal(target).times("1.1")) ? "範囲超過" : "達成";
+}
+
 // A null result is excluded from both the numerator and denominator.
 export function evaluateDay(totals: CalculationResult | null, goals: Partial<Goals>) {
-  const { calories, protein } = goals;
-  if (!totals || (!calories && !protein)) return null;
-  const kcal = new Decimal(totals.calories);
-  const energyOK =
-    !calories ||
-    (kcal.gte(new Decimal(calories).times("0.9")) && kcal.lte(new Decimal(calories).times("1.1")));
-  return energyOK && (!protein || totals.protein >= protein);
+  if (!totals || (!goals.calories && !goals.protein)) return null;
+  return metrics.every(
+    (key) => !goals[key] || metricStatus(key, totals[key], goals[key]) === "達成",
+  );
 }
 export function countGoalDays(days: { totals: CalculationResult | null; goals: Partial<Goals> }[]) {
   let eligible = 0,
