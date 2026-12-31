@@ -276,3 +276,41 @@ it("一括追加は不正な明細があれば全件失敗し、応答消失後�
   await writeRows(db, uid, prepareRows(day, [rice]));
   expect((await getDocs(ref)).size).toBe(3);
 });
+
+import { subscribeLatest } from "../src/features/records/latest";
+import { saveWeight } from "../src/features/profile/weight";
+it("測定前は空欄。期間前の実測を連日引き継ぎ、過去の訂正は次の実測日以降に影響しない", async () => {
+  const uid = "weight-history";
+  const db = collection(env.authenticatedContext(uid).firestore(), "users").firestore;
+  const read = (day: string) =>
+    new Promise<unknown[]>((resolve, reject) => {
+      const stop = subscribeLatest(
+        db,
+        uid,
+        "weights",
+        day,
+        (row) => {
+          if (row?.metadata.fromCache) return;
+          stop();
+          resolve(row ? [[row.id, row.data().kg]] : []);
+        },
+        () => reject(new Error("読み込み失敗")),
+      );
+    });
+  const sync = new EntrySync();
+  const measure = async (day: string, kg: number) => {
+    expect(saveWeight(sync, db, uid, day, kg)).toBe(true);
+    await sync.drain(async () => {});
+    sync.unlock();
+  };
+  await measure("2024-12-30", 68);
+  await measure("2025-01-04", 69);
+  expect(await read("2024-12-29")).toEqual([]);
+  for (const day of ["2025-01-01", "2025-01-02", "2025-01-03"])
+    expect(await read(day)).toEqual([["2024-12-30", 68]]);
+  await measure("2024-12-30", 68.5);
+  expect(await read("2025-01-03")).toEqual([["2024-12-30", 68.5]]);
+  expect(await read("2025-01-04")).toEqual([["2025-01-04", 69]]);
+  expect(await read("2025-01-05")).toEqual([["2025-01-04", 69]]);
+  expect((await getDocs(collection(db, "users", uid, "weights"))).size).toBe(2);
+});

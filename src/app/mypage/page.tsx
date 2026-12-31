@@ -15,6 +15,10 @@ export default function MyPage() {
       <main className="min-h-dvh max-w-xl mx-auto px-[var(--gutter)] py-8">
         <h1 className="text-2xl font-bold mb-8">マイページ</h1>
         <p className="mb-5">{user.displayName || user.email}</p>
+        <Link href="/mypage/profile" className="cp-row justify-between font-semibold">
+          プロフィール
+          <ChevronRight size={19} />
+        </Link>
         <h2 className="cp-muted mt-10">食事の管理</h2>
         <Link href="/mypage/foods" className="cp-row justify-between font-semibold">
           マイ食材

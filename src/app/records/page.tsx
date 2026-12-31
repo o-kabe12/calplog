@@ -1,4 +1,5 @@
 "use client";
+import { DayWeight } from "@/features/profile/WeightEntry";
 import { AddMeal } from "@/features/home/AddMeal";
 import { useMealWrites } from "@/features/home/useMemberDay";
 import { Button } from "@/components/ui/controls";
@@ -31,6 +32,7 @@ export default function MyPage() {
   );
 }
 function Records({ uid }: { uid: string }) {
+  const { today } = useAuth();
   const [day, setDay] = useState<string | null>(null);
   const { data, error, isLoading } = useEntries(uid, day);
   const records = useMemo(() => {
@@ -74,6 +76,7 @@ function Records({ uid }: { uid: string }) {
           記録一覧に戻る
         </button>
         <h1 className="text-xl font-bold">{day} の食事</h1>
+        <DayWeight key={uid + day} uid={uid} day={day} />
         {error ? (
           <p role="alert">読み込みに失敗しました。</p>
         ) : isLoading ? (
@@ -96,6 +99,18 @@ function Records({ uid }: { uid: string }) {
       <main className="py-12 px-6 max-w-[1200px] mx-auto">
         <div className="max-w-2xl mx-auto">
           <h1 className="text-2xl font-bold mb-8">記録</h1>
+          <label className="flex items-center gap-3 mb-5">
+            日付を選択
+            <input
+              type="date"
+              max={today.day}
+              className="rounded-xl bg-[var(--field)] p-3 min-w-0"
+              onChange={(e) => {
+                const d = e.target.value;
+                if (d && d <= today.day && e.target.validity.valid) setDay(d);
+              }}
+            />
+          </label>
           {!records.length && <p>記録はありません。</p>}{" "}
           <FilteredTabs
             recordMonthList={recordMonthList}

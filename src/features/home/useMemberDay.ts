@@ -1,20 +1,11 @@
+import { subscribeLatest } from "../records/latest";
+import { useWeight } from "../profile/useWeight";
 import { prepareRows, writeRows, type MealItem } from "../menus/storage";
 import { validEntry } from "./useToday";
 import { useLibrary } from "../library/useLibrary";
 import { recordMeal } from "../library/storage";
 import { useEffect, useState } from "react";
-import {
-  collection,
-  doc,
-  deleteDoc,
-  setDoc,
-  documentId,
-  limit,
-  onSnapshot,
-  orderBy,
-  query,
-  where,
-} from "firebase/firestore";
+import { collection, doc, deleteDoc, setDoc, onSnapshot } from "firebase/firestore";
 import { getClientDb } from "../../lib/firebase";
 import { localDay, type SaveMeal } from "../records/entries";
 import { useEntries } from "../records/useEntries";
@@ -24,35 +15,28 @@ export type Goals = { calories?: number | null; protein?: number | null };
 export function useMemberDay(uid: string, day: string) {
   const entries = useEntries(uid, day);
   const [goals, setGoals] = useState<Goals>({});
-  const [weight, setWeight] = useState<{ date: string; kg: number }>();
+  const measurement = useWeight(uid, day);
   const [failed, setFailed] = useState(false);
   // The parent remounts for every user and local day.
   useEffect(() => {
-    function latest(name: string) {
-      return query(
-        collection(getClientDb(), "users", uid, name),
-        where(documentId(), "<=", day),
-        orderBy(documentId(), "desc"),
-        limit(1),
-      );
-    }
-    const fail = () => setFailed(true);
-    const stopGoals = onSnapshot(latest("goals"), (s) => setGoals(s.docs[0]?.data() ?? {}), fail);
-    const stopWeight = onSnapshot(
-      latest("weights"),
-      (s) => {
-        const row = s.docs[0];
-        setWeight(row ? { date: row.id, kg: row.data().kg } : undefined);
-      },
-      fail,
+    return subscribeLatest(
+      getClientDb(),
+      uid,
+      "goals",
+      day,
+      (row) => setGoals(row?.data() ?? {}),
+      () => setFailed(true),
     );
-    return () => {
-      stopGoals();
-      stopWeight();
-    };
   }, [uid, day]);
   const actions = useMealWrites(uid, day);
-  return { ...entries, goals, weight, failed, ...actions };
+  return {
+    ...entries,
+    goals,
+    weight: measurement?.weight,
+    weightLoading: !measurement,
+    failed: failed || !!measurement?.error,
+    ...actions,
+  };
 }
 export function useMealWrites(uid: string, day: string) {
   const { sync, busy } = useAuth();
