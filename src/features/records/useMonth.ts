@@ -1,3 +1,5 @@
+import { useWeight } from "../profile/useWeight";
+import { weightSeries } from "./graphData";
 import { useState, useEffect } from "react";
 import { collection, query, where, documentId, onSnapshot } from "firebase/firestore";
 import { getClientDb } from "../../lib/firebase";
@@ -7,12 +9,17 @@ import type { Entry, SavedEntry } from "./entries";
 import { buildMonth, monthDates } from "./calendar";
 
 export function useMonth(uid: string, month: string) {
-  const { first, last, days, offset } = monthDates(month);
+  const { days, offset } = monthDates(month);
+  return { offset, ...useNutritionRange(uid, days) };
+}
+export function useNutritionRange(uid: string, days: string[]) {
+  const first = days[0],
+    last = days[days.length - 1];
   const start = useGoals(uid, first);
   const [entries, setEntries] = useState<SavedEntry[]>();
   const [changes, setChanges] = useState<Map<string, Goals>>();
   const [error, fail] = useState(false);
-  // Calendar is keyed by user and month. Only the first day needs an earlier goal.
+  // Views are keyed by user and range. Only the first day needs an earlier goal.
   useEffect(() => {
     const db = getClientDb();
     const onError = () => fail(true);
@@ -40,8 +47,32 @@ export function useMonth(uid: string, month: string) {
     };
   }, [uid, first, last]);
   return {
-    offset,
     error: error || start?.error,
     data: entries && changes && start ? buildMonth(days, entries, start.goals, changes) : undefined,
+  };
+}
+
+export function useWeightRange(uid: string, days: string[]) {
+  const first = days[0],
+    last = days[days.length - 1];
+  const start = useWeight(uid, first);
+  const [weights, set] = useState<Map<string, number>>();
+  const [error, fail] = useState(false);
+  useEffect(
+    () =>
+      onSnapshot(
+        query(
+          collection(getClientDb(), "users", uid, "weights"),
+          where(documentId(), ">", first),
+          where(documentId(), "<=", last),
+        ),
+        (snap) => set(new Map(snap.docs.map((d) => [d.id, d.data().kg]))),
+        () => fail(true),
+      ),
+    [uid, first, last],
+  );
+  return {
+    data: start && weights ? weightSeries(days, start.weight, weights) : undefined,
+    error: error || start?.error,
   };
 }

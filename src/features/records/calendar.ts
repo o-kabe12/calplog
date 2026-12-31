@@ -44,7 +44,7 @@ export function buildMonth(
           protein: metricStatus("protein", totals.protein, goals.protein),
         }
       : null;
-    return { day, totals, status };
+    return { day, totals, status, goals };
   });
 }
 export type MonthDay = ReturnType<typeof buildMonth>[number];
