@@ -16,8 +16,12 @@ export default function MyPage() {
         <h1 className="text-2xl font-bold mb-8">マイページ</h1>
         <p className="mb-5">{user.displayName || user.email}</p>
         <h2 className="cp-muted mt-10">食事の管理</h2>
-        <Link href="/mypage/foods" className="cp-row justify-between mb-8 font-semibold">
+        <Link href="/mypage/foods" className="cp-row justify-between font-semibold">
           マイ食材
+          <ChevronRight size={19} />
+        </Link>
+        <Link href="/mypage/menus" className="cp-row justify-between mb-8 font-semibold">
+          マイメニュー
           <ChevronRight size={19} />
         </Link>
         <Button tone="soft" onClick={logout} disabled={busy}>

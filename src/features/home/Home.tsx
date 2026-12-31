@@ -44,8 +44,8 @@ function Metric({
 type Props = {
   rows?: SavedEntry[];
   add: SaveMeal;
-  member?: Omit<ReturnType<typeof useMemberDay>, "remember" | "weights" | "library"> &
-    Partial<Pick<ReturnType<typeof useMemberDay>, "weights" | "remember" | "library">>;
+  member?: Omit<ReturnType<typeof useMemberDay>, "remember" | "weights" | "library" | "groups"> &
+    Partial<Pick<ReturnType<typeof useMemberDay>, "weights" | "remember" | "library" | "groups">>;
   unavailable?: boolean;
 };
 export function Home({ rows, add, member, unavailable }: Props) {
@@ -183,6 +183,8 @@ export function Home({ rows, add, member, unavailable }: Props) {
         )}
         <AddMeal
           {...props}
+          groups={member?.groups}
+          existing={rows}
           count={rows?.length}
           trigger={
             <Button disabled={busy || !!member?.error || !rows} className="w-full mb-3">
