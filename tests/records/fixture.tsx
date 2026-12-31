@@ -10,9 +10,26 @@ export function getClientAuth() {
   return auth;
 }
 export function onAuthStateChanged(session: typeof auth, receive: typeof notify, fail: () => void) {
+  notify = receive;
+  if (sessionStorage.getItem("signed-out")) {
+    receive(null);
+    return () => {};
+  }
+  if (location.pathname === "/mypage/delete") {
+    void googleSession().then(({ localId, idToken }) => {
+      member = {
+        uid: localId,
+        email: "delete@example.com",
+        getIdToken: async () => idToken,
+      } as User;
+      const db = getClientDb();
+      connectFirestoreEmulator(db, "127.0.0.1", 8080, { mockUserToken: { sub: localId } });
+      receive((session.currentUser = member));
+    }, fail);
+    return () => {};
+  }
   const uid = location.pathname === "/records" ? "calendar-member" : "guide-member";
   member = { uid, displayName: "Test", email: "sample@example.com" } as User;
-  notify = receive;
   const db = getClientDb();
   connectFirestoreEmulator(db, "127.0.0.1", 8080, { mockUserToken: { sub: uid } });
   Promise.all([
@@ -22,9 +39,42 @@ export function onAuthStateChanged(session: typeof auth, receive: typeof notify,
   return () => {};
 }
 export async function signOut(session: typeof auth) {
+  sessionStorage.setItem("signed-out", "yes");
   notify((session.currentUser = null));
 }
 export async function signInWithPopup(session: typeof auth, provider: GoogleAuthProvider) {
   void provider;
+  sessionStorage.removeItem("signed-out");
   notify((session.currentUser = member));
+}
+
+async function googleSession() {
+  const response = await fetch(
+    "http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=demo",
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        requestUri: "http://localhost",
+        returnSecureToken: true,
+        postBody: new URLSearchParams({
+          providerId: "google.com",
+          id_token: JSON.stringify({
+            sub: "delete-browser",
+            email: "delete@example.com",
+            email_verified: true,
+          }),
+        }).toString(),
+      }),
+    },
+  );
+  if (!response.ok) throw new Error("Auth Emulator failed");
+  return response.json() as Promise<{ localId: string; idToken: string }>;
+}
+export async function reauthenticateWithPopup(user: User, provider: GoogleAuthProvider) {
+  void provider;
+  if (sessionStorage.getItem("cancel-popup")) throw new Error("cancel");
+  const { localId, idToken } = await googleSession();
+  if (user.uid !== localId) throw new Error("Wrong user");
+  return { user: { uid: localId, getIdToken: async (force: boolean) => (force ? idToken : "") } };
 }

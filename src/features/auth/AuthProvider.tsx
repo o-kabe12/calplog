@@ -13,12 +13,14 @@ import {
   GoogleAuthProvider,
   onAuthStateChanged,
   signInWithPopup,
+  reauthenticateWithPopup,
   signOut,
   type User,
 } from "firebase/auth";
 import { waitForPendingWrites } from "firebase/firestore";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Button } from "../../components/ui/controls";
+import { DeletionComplete } from "./DeletionComplete";
 import { EntrySync } from "../records/sync";
 
 import { getClientAuth, getClientDb } from "../../lib/firebase";
@@ -30,6 +32,8 @@ type AuthState = Pick<ReturnType<typeof useToday>, "today" | "addGuest"> & {
   busy: boolean;
   login: () => Promise<void>;
   logout: () => Promise<void>;
+  verifyDeletion: () => Promise<string>;
+  deleteAccount: (token: string) => Promise<void>;
   sync: EntrySync;
 };
 const AuthContext = createContext<AuthState | null>(null);
@@ -41,6 +45,7 @@ export function useAuth() {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { today, reset, addGuest } = useToday();
+  const [deleted, setDeleted] = useState(false);
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const [sync, setSync] = useState(() => new EntrySync());
   const status = useSyncExternalStore(sync.subscribe, sync.snapshot, sync.snapshot);
@@ -67,6 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!active) return;
       const uid = next?.uid ?? null;
       if (previous !== uid) {
+        if (next) setDeleted(false);
         reset(!!next);
         setConfirmDay("");
         previous = uid;
@@ -164,6 +170,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (attempt.current === token) cancelWait();
     }
   }
+  async function verifyDeletion() {
+    const auth = getClientAuth();
+    if (!user || busy || !auth || auth.currentUser?.uid !== user.uid)
+      throw new Error("Session changed");
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+    const result = await reauthenticateWithPopup(user, provider);
+    if (result.user.uid !== user.uid || auth.currentUser?.uid !== user.uid)
+      throw new Error("Session changed");
+    return result.user.getIdToken(true);
+  }
+
+  async function deleteAccount(token: string) {
+    const auth = getClientAuth();
+    if (!auth || !user || auth.currentUser?.uid !== user.uid || busy || attempt.current)
+      throw new Error("Session changed");
+    const operation = Symbol();
+    attempt.current = operation;
+    setBusy(true);
+    try {
+      await sync.drain(() => waitForPendingWrites(getClientDb()));
+      if (attempt.current !== operation || auth.currentUser?.uid !== user.uid)
+        throw new Error("Session changed");
+      const response = await fetch("/api/account", {
+        method: "DELETE",
+        headers: { Authorization: "Bearer " + token, "X-CalPlog-Confirm": "delete" },
+        redirect: "error",
+      });
+      if (response.status !== 204) throw new Error("Deletion not confirmed");
+      if (auth.currentUser?.uid !== user.uid) return;
+      reset(true);
+      await signOut(auth);
+      if (!auth.currentUser) setDeleted(true);
+    } finally {
+      if (attempt.current === operation) {
+        attempt.current = null;
+        sync.unlock();
+        setBusy(false);
+      }
+    }
+  }
+  if (deleted && !user) return <DeletionComplete />;
   const labels = {
     idle: "",
     saving: "保存中…",
@@ -172,7 +220,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     failed: "保存に失敗しました。",
   };
   return (
-    <AuthContext.Provider value={{ today, addGuest, user, login, logout, busy, sync }}>
+    <AuthContext.Provider
+      value={{ today, addGuest, user, login, logout, busy, sync, verifyDeletion, deleteAccount }}
+    >
       {error && (
         <p className="bg-white p-3 text-center text-red-800" role="alert">
           {error}

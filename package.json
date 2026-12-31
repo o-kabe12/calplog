@@ -17,8 +17,8 @@
     "storybook": "storybook dev -p 6006 --no-open",
     "build-storybook": "storybook build -o storybook-static",
     "test:ui": "playwright test --config=playwright.ui.config.ts",
-    "test:records": "npx --yes firebase-tools@16.0.1 emulators:exec --only firestore --project demo-calplog \"node tests/records/run.mjs\"",
-    "test:firestore": "npx --yes firebase-tools@16.0.1 emulators:exec --only firestore --project demo-calplog \"pnpm exec vitest run --config vitest.firestore.config.mts\""
+    "test:records": "npx --yes firebase-tools@16.0.1 emulators:exec --only firestore,auth --project demo-calplog \"node tests/records/run.mjs\"",
+    "test:firestore": "npx --yes firebase-tools@16.0.1 emulators:exec --only firestore,auth --project demo-calplog \"pnpm exec vitest run --config vitest.firestore.config.mts\""
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.1",
@@ -29,6 +29,7 @@
     "@radix-ui/react-toggle-group": "^1.2.8",
     "decimal.js": "10.6.0",
     "firebase": "^11.10.0",
+    "firebase-admin": "14.7.0",
     "lucide-react": "^1.96.0",
     "next": "16.5.3",
     "react": "19.3.1",
