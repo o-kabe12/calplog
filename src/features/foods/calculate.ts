@@ -55,8 +55,12 @@ export function displayTotals(result: CalculationResult) {
   };
 }
 
-export function sumRows(rows: CalculationResult[]) {
+export function rawTotals(rows: CalculationResult[]) {
   const sum = (key: "calories" | "protein") =>
     rows.reduce((n, row) => n.plus(row[key]), new Decimal(0)).toNumber();
-  return displayTotals({ calories: sum("calories"), protein: sum("protein") });
+  return { calories: sum("calories"), protein: sum("protein") };
+}
+
+export function sumRows(rows: CalculationResult[]) {
+  return displayTotals(rawTotals(rows));
 }
