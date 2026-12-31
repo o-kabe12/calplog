@@ -1,0 +1,48 @@
+import { test, expect } from "@playwright/test";
+test("日付を連続で移動しても追加・修正・削除は表示中の日付だけに反映される", async ({ page }) => {
+  const button = (name: string | RegExp) =>
+    page.getByRole("button", { name, exact: typeof name === "string" });
+  const visit = (d: number) => button(new RegExp("^2024-03-" + d + " "));
+  await page.goto("/records");
+  await button("前の月").click();
+  await expect(button(/^2024-02-29/)).toBeVisible();
+  await button("今月").click();
+  await visit(15).click();
+  await button("前の日").evaluate((el) => {
+    (el as HTMLElement).click();
+    (el as HTMLElement).click();
+  });
+  await expect(page.locator("time")).toHaveAttribute("datetime", "2024-03-13");
+  await expect(page.getByText("3月11日から引き継ぎ")).toBeVisible();
+  const kcal = page.locator("summary").filter({ hasText: "カロリーの目標" });
+  await kcal.click();
+  await expect(page.getByText("目標 1,800 kcal")).toBeVisible();
+  await button("食事を追加").click();
+  await page.getByRole("tab", { name: "直接入力" }).click();
+  await page.getByRole("textbox", { name: /食材名/ }).fill("朝食");
+  await page.getByPlaceholder("カロリー").fill("100");
+  await page.getByPlaceholder("タンパク質").fill("5");
+  await button("追加する").click();
+  await button("完了").click();
+  await button(/朝食.*記録を編集/).click();
+  await page.getByRole("spinbutton", { name: "分量", exact: true }).fill("2");
+  await button("変更を保存").click();
+  await expect(button(/朝食.*記録を編集/)).toContainText("200 kcal");
+  await button("次の日").click();
+  await expect(page.getByText("食事の記録はありません")).toBeVisible();
+  await button("カレンダー").click();
+  await expect(visit(14)).toHaveAccessibleName(/未記録/);
+  await expect(visit(15)).toHaveAccessibleName(/未記録/);
+  await expect(visit(13)).toHaveAccessibleName(/カロリー不足、タンパク質不足/);
+  await page.getByRole("tab", { name: "グラフ" }).click();
+  await expect(button(/13日.*200 kcal/)).toBeVisible();
+  await page.getByRole("tab", { name: "カレンダー" }).click();
+  await visit(13).click();
+  await button(/朝食.*記録を編集/).click();
+  await button("この記録を削除").click();
+  await button("削除する").click();
+  await expect(page.getByText("食事の記録はありません")).toBeVisible();
+  await button("カレンダー").click();
+  await expect(visit(13)).toHaveAccessibleName(/未記録/);
+  await expect(page.getByText("0 日")).toBeVisible();
+});

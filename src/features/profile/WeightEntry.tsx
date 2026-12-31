@@ -10,7 +10,7 @@ import { useWeight } from "./useWeight";
 export function DayWeight({ uid, day }: { uid: string; day: string }) {
   const result = useWeight(uid, day);
   if (result?.error) return <p role="alert">体重を読み込めませんでした。</p>;
-  return <WeightEntry day={day} weight={result?.weight} loading={!result} />;
+  return <WeightEntry detail day={day} weight={result?.weight} loading={!result} />;
 }
 function dateLabel(day: string, weekday = false) {
   return new Date(day + "T12:00:00").toLocaleDateString("ja-JP", {
@@ -23,10 +23,12 @@ export function WeightEntry({
   day,
   weight,
   loading,
+  detail,
 }: {
   day: string;
   weight?: Weight;
   loading?: boolean;
+  detail?: boolean;
 }) {
   const { user, busy, sync } = useAuth();
   const [open, setOpen] = useState(false);
@@ -42,29 +44,45 @@ export function WeightEntry({
     >
       <Dialog.Trigger
         disabled={busy || loading}
-        className="flex w-full mt-6 items-center gap-2.5 bg-[var(--soft)] rounded-[14px] min-h-[58px]! px-4 font-semibold text-[15px]"
+        className={
+          "flex w-full mt-6 items-center gap-2.5 bg-[var(--soft)] rounded-[14px] px-4 font-semibold " +
+          (detail ? "min-h-[52px]! text-sm" : "min-h-[58px]! text-[15px]")
+        }
       >
         <span
           aria-hidden
           className="size-[22px] bg-[var(--action)] [mask:url(/body-scale.svg)_center_no-repeat]"
         />
-        体重
-        <span className="ml-auto">
-          {weight ? (
-            carried ? (
-              "前回 " + weight.kg + " kg"
-            ) : (
-              <>
-                <strong className="text-[19px]">{weight.kg}</strong> kg
-              </>
-            )
-          ) : loading ? (
-            "読み込み中…"
-          ) : (
-            "未登録"
-          )}
-        </span>
-        <ChevronRight size={18} aria-hidden className="text-[var(--secondary)]" />
+        <span className="shrink-0">体重</span>
+        {detail && carried && (
+          <span className="text-xs font-normal text-[var(--secondary)]">
+            {dateLabel(weight.date)}から引き継ぎ
+          </span>
+        )}
+        {detail ? (
+          <span className="ml-auto shrink-0 text-base">
+            {weight ? weight.kg + " kg" : loading ? "読み込み中…" : "未登録"}
+          </span>
+        ) : (
+          <>
+            <span className="ml-auto">
+              {weight ? (
+                carried ? (
+                  "前回 " + weight.kg + " kg"
+                ) : (
+                  <>
+                    <strong className="text-[19px]">{weight.kg}</strong> kg
+                  </>
+                )
+              ) : loading ? (
+                "読み込み中…"
+              ) : (
+                "未登録"
+              )}
+            </span>
+            <ChevronRight size={18} aria-hidden className="text-[var(--secondary)]" />
+          </>
+        )}
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="cp-backdrop" />

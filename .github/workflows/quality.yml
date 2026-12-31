@@ -39,6 +39,7 @@ jobs:
       - run: pnpm build
       - run: pnpm exec playwright install --only-shell chromium
       - run: pnpm test:e2e
+      - run: pnpm test:records
       - run: pnpm build-storybook
         env:
           STORYBOOK_DISABLE_TELEMETRY: "1"
