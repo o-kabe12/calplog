@@ -1,3 +1,4 @@
+import { WeightEntry } from "../profile/WeightEntry";
 import { useState } from "react";
 import { Plus, Utensils } from "lucide-react";
 import Decimal from "decimal.js";
@@ -44,8 +45,16 @@ function Metric({
 type Props = {
   rows?: SavedEntry[];
   add: SaveMeal;
-  member?: Omit<ReturnType<typeof useMemberDay>, "remember" | "weights" | "library" | "groups"> &
-    Partial<Pick<ReturnType<typeof useMemberDay>, "weights" | "remember" | "library" | "groups">>;
+  member?: Omit<
+    ReturnType<typeof useMemberDay>,
+    "remember" | "weights" | "library" | "groups" | "weightLoading"
+  > &
+    Partial<
+      Pick<
+        ReturnType<typeof useMemberDay>,
+        "weights" | "remember" | "library" | "groups" | "weightLoading"
+      >
+    >;
   unavailable?: boolean;
 };
 export function Home({ rows, add, member, unavailable }: Props) {
@@ -163,14 +172,7 @@ export function Home({ rows, add, member, unavailable }: Props) {
             )}
           </>
         )}
-        {member && (
-          <div className="cp-row justify-between mt-6">
-            <h2 className="font-bold">体重</h2>
-            <span>
-              {weight ? (weight.date !== today.day ? "前回 " : "") + weight.kg + " kg" : "未登録"}
-            </span>
-          </div>
-        )}
+        {member && <WeightEntry day={today.day} weight={weight} loading={member.weightLoading} />}
         {member?.failed && <p role="alert">目標または体重を取得できませんでした。</p>}
       </main>
       <footer className={dock}>
