@@ -1,3 +1,4 @@
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { labels, units, metrics } from "../goals/model";
@@ -14,7 +15,10 @@ import { GraphPlot, number, short } from "./GraphPlot";
 
 const titles = { ...labels, weight: "体重" };
 export function Graphs({ uid, today }: { uid: string; today: string }) {
-  const [metric, setMetric] = useState<Metric>("calories");
+  const params = useSearchParams();
+  const [metric, setMetric] = useState<Metric>(
+    params.get("metric") === "weight" ? "weight" : "calories",
+  );
   const [period, setPeriod] = useState<Period>("1か月");
   const days = rangeDays(today, period);
   const key = period + today;

@@ -46,6 +46,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const status = useSyncExternalStore(sync.subscribe, sync.snapshot, sync.snapshot);
   const attempt = useRef<symbol | null>(null);
   const [waiting, setWaiting] = useState(false);
+  const [logoutFailed, setLogoutFailed] = useState(false);
   useEffect(() => {
     const update = () => sync.setOffline(!navigator.onLine);
     update();
@@ -71,6 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         previous = uid;
         attempt.current = null;
         setWaiting(false);
+        setLogoutFailed(false);
         setBusy(false);
         setSync(new EntrySync());
         setError("");
@@ -147,17 +149,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     attempt.current = token;
     setError("");
     setBusy(true);
+    setLogoutFailed(false);
     setWaiting(true);
     try {
       const auth = getClientAuth();
-      if (!auth || auth.currentUser?.uid !== user.uid) return;
+      if (!auth || auth.currentUser?.uid !== user.uid) throw new Error("Session changed");
       await sync.drain(() => waitForPendingWrites(getClientDb()));
       if (attempt.current !== token || auth.currentUser?.uid !== user.uid) return;
       setWaiting(false);
       await signOut(auth);
     } catch {
-      if (attempt.current === token)
-        setError("同期またはログアウトに失敗しました。接続を確認して再試行してください。");
+      if (attempt.current === token) setLogoutFailed(true);
     } finally {
       if (attempt.current === token) cancelWait();
     }
@@ -176,28 +178,63 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           {error}
         </p>
       )}
-      {user && (waiting || status !== "idle") && (
-        <div className="bg-white text-center text-gray-900 p-2">
-          <span role="status">{waiting ? "同期後にログアウトします。" : labels[status]}</span>
-          {waiting ? (
-            <button className="underline p-2" onClick={cancelWait}>
-              待機を取り消す
+      {user && !waiting && !logoutFailed && status !== "idle" && (
+        <div className="cp-ui text-center p-2">
+          <span role="status">{labels[status]}</span>
+          {status === "failed" && (
+            <button className="underline p-2" onClick={() => sync.retry()}>
+              保存を再試行
             </button>
-          ) : (
-            status === "failed" && (
-              <button
-                className="underline p-2"
-                onClick={() => {
-                  setError("");
-                  sync.retry();
-                }}
-              >
-                保存を再試行
-              </button>
-            )
           )}
         </div>
       )}
+      <Dialog.Root
+        open={!!user && (waiting || logoutFailed)}
+        onOpenChange={(open) => {
+          if (open) return;
+          if (waiting) cancelWait();
+          setLogoutFailed(false);
+        }}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="cp-backdrop" />
+          <Dialog.Content className="cp-ui cp-modal text-center" data-kind="sheet">
+            <Dialog.Title className="mt-7 text-xl font-bold">
+              {logoutFailed ? "ログアウトできませんでした" : "同期待ちの記録があります"}
+            </Dialog.Title>
+            <Dialog.Description
+              role={logoutFailed ? "alert" : undefined}
+              className="my-9 text-[15px] leading-[27px]"
+            >
+              {logoutFailed ? (
+                "接続を確認して、保存とログアウトを再試行してください。"
+              ) : (
+                <>
+                  通信が戻ると自動で保存し、
+                  <br />
+                  その後にログアウトします。
+                  <span className="block mt-10 text-[13px] text-[var(--secondary)]">
+                    保存が終わるまでアプリを開いておいてください。
+                  </span>
+                </>
+              )}
+            </Dialog.Description>
+            {logoutFailed && (
+              <Button
+                onClick={() => {
+                  sync.retry();
+                  void logout();
+                }}
+              >
+                再試行
+              </Button>
+            )}
+            <Dialog.Close asChild>
+              <Button tone={logoutFailed ? "text" : "primary"}>ログアウトを取り消す</Button>
+            </Dialog.Close>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
       <Dialog.Root
         open={user === null && confirmDay === today.day && today.rows.length > 0}
         onOpenChange={(open) => {

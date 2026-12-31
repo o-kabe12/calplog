@@ -39,14 +39,15 @@ type Props = {
 };
 export function AddMeal(props: Props) {
   const [open, setOpen] = useState(false);
-  const [initialMenu, setInitialMenu] = useState(false);
+  const [initialTab, setInitialTab] = useState<string>();
   const ready = !!props.groups && !props.original && !props.historical && !!props.existing;
   useEffect(() => {
     if (!ready) return;
     function launch() {
-      if (location.hash !== "#menus") return;
+      const tab = location.hash.slice(1);
+      if (!["menus", "direct", "search"].includes(tab)) return;
       window.history.replaceState(window.history.state, "", location.pathname + location.search);
-      setInitialMenu(true);
+      setInitialTab(tab);
       setOpen(true);
     }
     const frame = requestAnimationFrame(launch);
@@ -61,7 +62,7 @@ export function AddMeal(props: Props) {
       open={open}
       onOpenChange={(v) => {
         setOpen(v);
-        setInitialMenu(false);
+        setInitialTab(undefined);
       }}
     >
       <Dialog.Trigger asChild>{props.trigger}</Dialog.Trigger>
@@ -69,10 +70,10 @@ export function AddMeal(props: Props) {
         <Dialog.Overlay className="cp-backdrop" />
         <Sheet
           {...props}
-          initialMenu={initialMenu}
+          initialTab={initialTab}
           close={() => {
             setOpen(false);
-            setInitialMenu(false);
+            setInitialTab(undefined);
           }}
         />
       </Dialog.Portal>
@@ -82,7 +83,7 @@ export function AddMeal(props: Props) {
 function Sheet({
   groups,
   existing,
-  initialMenu,
+  initialTab,
   library,
   day,
   add,
@@ -92,9 +93,9 @@ function Sheet({
   remember,
   historical,
   close,
-}: Props & { initialMenu: boolean; close: () => void }) {
+}: Props & { initialTab?: string; close: () => void }) {
   const [query, setQuery] = useState("");
-  const [tab, setTab] = useState(initialMenu ? "menus" : library ? "history" : "search");
+  const [tab, setTab] = useState(initialTab ?? (library ? "history" : "search"));
   const [copying, setCopying] = useState(false);
   const [group, setGroup] = useState<SavedEntry[]>();
   const [adjusting, setAdjusting] = useState(false);

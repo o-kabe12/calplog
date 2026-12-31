@@ -1,4 +1,5 @@
 "use client";
+import * as Dialog from "@radix-ui/react-dialog";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { redirect } from "next/navigation";
@@ -66,22 +67,22 @@ function GoalsCard({ uid, day }: { uid: string; day: string }) {
   );
 }
 const row =
-  "flex items-center gap-4 w-full min-h-[61px] px-0.5 border-b border-[var(--rule)] font-medium";
+  "flex items-center gap-4 w-full min-h-[61px]! px-0.5 border-b border-[var(--rule)] font-medium";
 export default function MyPage() {
   const { user, busy, logout, today } = useAuth();
   if (!user) redirect("/");
   return (
     <Surface>
-      <main className="min-h-dvh max-w-xl mx-auto px-[var(--gutter)] pt-3 pb-32">
+      <main className="min-h-dvh max-w-xl mx-auto px-[var(--gutter)] pt-3 pb-[calc(90px+env(safe-area-inset-bottom))]">
         <h1 className="text-[26px] font-bold mb-9">マイページ</h1>
         <Link href="/mypage/profile" className="flex items-center gap-4">
           <span className="size-[50px] grid place-items-center shrink-0 rounded-full bg-[var(--soft)] text-[var(--action)]">
             <Icon name="profile" size={27} />
           </span>
-          <span className="flex-1 font-semibold">
+          <span className="flex-1 min-w-0 font-semibold">
             プロフィール
             <span className="block text-[13px] font-normal mt-1 text-[var(--secondary)]">
-              {user.email || user.displayName}
+              {user.email || user.displayName || "未設定"}
             </span>
           </span>
           <ChevronRight className="text-[var(--secondary)]" size={20} />
@@ -95,11 +96,59 @@ export default function MyPage() {
             <ChevronRight className="ml-auto text-[var(--secondary)]" size={18} />
           </Link>
         ))}
-        <button className={row + " mt-3"} onClick={logout} disabled={busy}>
-          <Icon name="logout" />
-          ログアウト
+        <Link href="/mypage/guide" className={row + " mt-[13px]"}>
+          <svg
+            aria-hidden
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="var(--action)"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="1.9"
+          >
+            <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14" />
+          </svg>
+          使い方ガイド
           <ChevronRight className="ml-auto text-[var(--secondary)]" size={18} />
-        </button>
+        </Link>
+        <Dialog.Root>
+          <Dialog.Trigger className={row} disabled={busy}>
+            <Icon name="logout" />
+            ログアウト
+            <ChevronRight className="ml-auto text-[var(--secondary)]" size={18} />
+          </Dialog.Trigger>
+          <Dialog.Portal>
+            <Dialog.Overlay className="cp-backdrop" />
+            <Dialog.Content className="cp-ui cp-modal text-center" data-kind="sheet">
+              <Dialog.Title className="mt-9 text-[21px] font-bold">
+                ログアウトしますか？
+              </Dialog.Title>
+              <Dialog.Description className="mt-6 mb-8 text-sm leading-6 text-[var(--secondary)]">
+                保存済みの記録は次回のログイン後も
+                <br />
+                確認できます。
+              </Dialog.Description>
+              <Dialog.Close
+                className="cp-button bg-[var(--danger)]! text-[var(--surface)]!"
+                data-tone="primary"
+                onClick={logout}
+              >
+                ログアウト
+              </Dialog.Close>
+              <Dialog.Close className="w-full mt-3 text-[15px] font-medium">
+                キャンセル
+              </Dialog.Close>
+            </Dialog.Content>
+          </Dialog.Portal>
+        </Dialog.Root>
+        <Link
+          className="flex items-center justify-center mt-3 min-h-12 text-sm font-medium text-[var(--danger)]"
+          href="/mypage/delete"
+        >
+          アカウントとデータを削除
+        </Link>
       </main>
       <div className={dock}>
         <Navigation />
