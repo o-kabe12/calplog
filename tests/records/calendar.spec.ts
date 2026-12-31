@@ -3,6 +3,7 @@ test("日付を連続で移動しても追加・修正・削除は表示中の�
   const button = (name: string | RegExp) =>
     page.getByRole("button", { name, exact: typeof name === "string" });
   const visit = (d: number) => button(new RegExp("^2024-03-" + d + " "));
+  await page.clock.install({ time: new Date("2024-03-19T03:00:00Z") });
   await page.goto("/records");
   await button("前の月").click();
   await expect(button(/^2024-02-29/)).toBeVisible();

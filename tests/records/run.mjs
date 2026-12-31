@@ -1,5 +1,5 @@
 // The demo session is compiled only into a disposable, loopback-only build.
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync, cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 if (process.env.FIRESTORE_EMULATOR_HOST !== "127.0.0.1:8080")
@@ -9,7 +9,18 @@ const dir = mkdtempSync(resolve(".next/record-test-"));
 try {
   for (const file of ["src", "public", "tsconfig.json", "package.json", "postcss.config.mjs"])
     cpSync(file, dir + "/" + file, { recursive: true });
-  cpSync("tests/records/fixture.tsx", dir + "/src/features/auth/AuthProvider.tsx");
+  // Keep the app's logout and synchronization logic. Stub only the Google session.
+  const provider = dir + "/src/features/auth/AuthProvider.tsx";
+  cpSync("tests/records/fixture.tsx", dir + "/src/features/auth/fixture.tsx");
+  writeFileSync(
+    provider,
+    readFileSync(provider, "utf8")
+      .replace('from "firebase/auth"', 'from "./fixture"')
+      .replace(
+        "import { getClientAuth, getClientDb }",
+        'import { getClientAuth } from "./fixture";import { getClientDb }',
+      ),
+  );
   writeFileSync(
     dir + "/next.config.mjs",
     "export default {turbopack:{root:" + JSON.stringify(process.cwd()) + "}}",
