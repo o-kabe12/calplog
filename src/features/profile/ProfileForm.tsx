@@ -67,7 +67,7 @@ export function ProfileForm({
   const options = { sex, activity, purpose: minor ? { maintain: "健康維持・成長" } : purposes };
   const numeric = { type: "number", step: "any", inputMode: "decimal" } as const;
   return (
-    <main className="mx-auto max-w-xl px-[var(--gutter)] pt-2 pb-12">
+    <main className="mx-auto min-h-dvh max-w-xl px-[var(--gutter)] pt-2 pb-12">
       <header className="relative flex h-12 items-center justify-center">
         <Link
           href="/mypage"
