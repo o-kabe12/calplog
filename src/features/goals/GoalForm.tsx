@@ -1,4 +1,4 @@
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -20,7 +20,7 @@ export function GoalForm({
     setValue,
     setError,
     control,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<Goals>({
     values: goals,
     resolver: zodResolver(goalSchema),
@@ -79,6 +79,29 @@ export function GoalForm({
             )}
           </div>
         ))}
+        <Link
+          href="/mypage/goals/suggestions"
+          onClick={(event) => {
+            if (
+              isDirty &&
+              !window.confirm("未保存の変更を破棄して、保存済みの目標と比較しますか？")
+            )
+              event.preventDefault();
+          }}
+          className="block rounded-2xl bg-[var(--soft)] px-5 py-5 mt-2 mb-7"
+        >
+          <span className="flex gap-2.5 items-center text-[15px] font-semibold text-[var(--action)]">
+            <span
+              aria-hidden
+              className="size-[22px] bg-current [mask:url(/goal-suggestion.svg)_center_no-repeat]"
+            />
+            おすすめを確認
+            <ChevronRight className="ml-auto" size={19} />
+          </span>
+          <span className="block text-[13px] mt-3 text-[var(--secondary)]">
+            現在の目標と比べて選べます。
+          </span>
+        </Link>
         <div className="mt-auto pt-5">
           <p className="cp-muted leading-[26px]!">
             変更は今日から反映されます。
