@@ -44,10 +44,12 @@ export function ProfileForm({
   kg,
   busy,
   save,
+  onReview,
 }: {
   profile?: Profile;
   kg?: number;
   busy: boolean;
+  onReview?: () => void;
   save: (data: Profile, changedWeight?: number) => boolean;
 }) {
   const {
@@ -83,11 +85,13 @@ export function ProfileForm({
       </p>
       <form
         noValidate
-        onSubmit={handleSubmit(({ kg: value, ...data }) => {
+        onSubmit={handleSubmit(({ kg: value, ...data }, event) => {
           const next = { ...data, purpose: data.age < 18 ? ("maintain" as const) : data.purpose };
-          if (save(next, dirtyFields.kg && value !== kg ? value : undefined))
+          if (save(next, dirtyFields.kg && value !== kg ? value : undefined)) {
             reset({ ...next, kg: value });
-          else setError("root", { message: "プロフィールを保存できませんでした。" });
+            if ((event?.nativeEvent as SubmitEvent)?.submitter?.getAttribute("value") === "review")
+              onReview?.();
+          } else setError("root", { message: "プロフィールを保存できませんでした。" });
         })}
       >
         <div className="grid grid-cols-2 gap-x-4 gap-y-7 mt-8 [&_.cp-control]:border-0! [&_.cp-control]:min-h-[54px]! [&_input]:text-lg!">
@@ -164,9 +168,16 @@ export function ProfileForm({
             {errors.root.message}
           </p>
         )}
-        <Button type="submit" className="mt-24 w-full" disabled={busy}>
-          プロフィールを保存
-        </Button>
+        <div className="mt-9 flex flex-col-reverse gap-3">
+          <Button type="submit" className="w-full" disabled={busy}>
+            プロフィールを保存
+          </Button>
+          {onReview && (
+            <Button type="submit" value="review" tone="text" disabled={busy}>
+              保存しておすすめを確認
+            </Button>
+          )}
+        </div>
       </form>
     </main>
   );

@@ -351,3 +351,19 @@ it("変更当日からの目標を使い、同日の再設定・解除や過去�
   expect(await read("2025-01-04")).toEqual(emptyGoals);
   expect((await getDocs(collection(db, "users", uid, "goals"))).size).toBe(2);
 });
+
+import { applySelection } from "../src/features/goals/suggestions";
+it("目標提案は選んだ項目だけ当日から反映し以前の文書を維持する", async () => {
+  const uid = "suggestions";
+  const db = collection(env.authenticatedContext(uid).firestore(), "users").firestore;
+  const original = { calories: 2200, protein: 140 };
+  await writeGoals(db, uid, "2025-03-01", original);
+  const values = applySelection(original, { calories: 2600, protein: 65 }, ["calories"]);
+  if (!values) throw new Error("変更なし");
+  await writeGoals(db, uid, "2025-03-08", values);
+  expect((await getDoc(doc(db, "users", uid, "goals", "2025-03-01"))).data()).toEqual(original);
+  expect((await getDoc(doc(db, "users", uid, "goals", "2025-03-08"))).data()).toEqual({
+    calories: 2600,
+    protein: 140,
+  });
+});
