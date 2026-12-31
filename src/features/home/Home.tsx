@@ -1,47 +1,16 @@
 import { WeightEntry } from "../profile/WeightEntry";
 import { useState } from "react";
-import { Plus, Utensils } from "lucide-react";
-import Decimal from "decimal.js";
-import { Button, Nutrient, FoodRow } from "../../components/ui/controls";
+import { CalendarDays, Plus, Utensils } from "lucide-react";
+import { DailyTotals } from "../goals/DailyTotals";
+import { Button, FoodRow } from "../../components/ui/controls";
 import { Surface } from "../../components/ui/overlay";
 import { useAuth } from "../auth/AuthProvider";
-import { displayTotals, sumRows } from "../foods/calculate";
+import { displayTotals } from "../foods/calculate";
 import type { SaveMeal, SavedEntry } from "../records/entries";
 import type { useMemberDay } from "./useMemberDay";
 import { Navigation, dock } from "./Navigation";
 import { AddMeal } from "./AddMeal";
 
-function Metric({
-  value,
-  unit,
-  label,
-  target,
-}: {
-  value: number;
-  unit: "kcal" | "g";
-  label: string;
-  target?: number | null;
-}) {
-  const digits = unit === "g" ? 1 : 0;
-  const diff = target ? new Decimal(target).minus(value).toDecimalPlaces(digits) : null;
-  return (
-    <div>
-      <Nutrient
-        label={label}
-        unit={unit}
-        value={value.toLocaleString("ja-JP", { minimumFractionDigits: digits })}
-        percent={target ? Math.round((value / target) * 100) : undefined}
-      />
-      {diff && (
-        <span className="cp-muted ml-2">
-          {diff.isZero()
-            ? "目標どおり"
-            : (diff.isNegative() ? "超過 " : "あと ") + diff.abs().toString() + " " + unit}
-        </span>
-      )}
-    </div>
-  );
-}
 type Props = {
   rows?: SavedEntry[];
   add: SaveMeal;
@@ -67,7 +36,7 @@ export function Home({ rows, add, member, unavailable }: Props) {
     weights: member?.weights,
     remember: member?.remember,
   };
-  const totals = sumRows(rows ?? []);
+
   const weight = member?.weight;
   return (
     <Surface>
@@ -77,7 +46,11 @@ export function Home({ rows, add, member, unavailable }: Props) {
             CalPlog
           </h1>
           {member ? (
-            <time className="cp-muted py-3" dateTime={today.day}>
+            <time
+              className="flex items-center gap-2 text-[15px] font-medium py-3"
+              dateTime={today.day}
+            >
+              <CalendarDays size={19} aria-hidden className="text-[var(--secondary)]" />
               {new Date(today.day + "T12:00:00").toLocaleDateString("ja-JP", {
                 month: "long",
                 day: "numeric",
@@ -100,24 +73,9 @@ export function Home({ rows, add, member, unavailable }: Props) {
           <p role="status">読み込み中…</p>
         ) : (
           <>
-            <section
-              aria-label="今日の合計"
-              aria-live="polite"
-              className="grid grid-cols-2 gap-4 mb-10"
-            >
-              <Metric
-                label="カロリー"
-                value={totals.calories}
-                unit="kcal"
-                target={member?.goals.calories}
-              />
-              <Metric
-                label="タンパク質"
-                value={totals.protein}
-                unit="g"
-                target={member?.goals.protein}
-              />
-            </section>
+            <div className="mb-10">
+              <DailyTotals rows={rows} goals={member?.goals} label="今日の合計" />
+            </div>
             <div className="flex items-center justify-between min-h-12 border-b border-[var(--rule)]">
               <h2 className="font-bold text-lg">今日の食事</h2>
               {rows.length > 3 ? (

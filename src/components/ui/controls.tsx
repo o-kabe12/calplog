@@ -133,11 +133,13 @@ export function Nutrient({
   value,
   unit,
   percent,
+  difference,
 }: {
   label: string;
   value: string;
   unit: "kcal" | "g";
   percent?: number;
+  difference?: ReactNode;
 }) {
   return (
     <div>
@@ -146,13 +148,16 @@ export function Nutrient({
       <span className="cp-muted">{unit}</span>
       {percent !== undefined && (
         <>
-          <div aria-hidden="true" className="my-2 h-1 rounded-full bg-[var(--rule)]">
+          <div aria-hidden="true" className="my-2 h-[5px] rounded-full bg-[var(--rule)]">
             <div
               className="h-full rounded-full bg-[var(--action)]"
               style={{ width: Math.min(100, Math.max(0, percent)) + "%" }}
             />
           </div>
-          <span className="cp-muted">{percent}%</span>
+          <div className="flex flex-wrap items-center justify-between gap-x-1 text-[var(--action)]">
+            <span className="text-sm font-bold">{percent}%</span>
+            {difference && <span className="text-[13px] font-medium">{difference}</span>}
+          </div>
         </>
       )}
     </div>

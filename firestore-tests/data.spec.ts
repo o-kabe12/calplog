@@ -314,3 +314,40 @@ it("測定前は空欄。期間前の実測を連日引き継ぎ、過去の訂�
   expect(await read("2025-01-05")).toEqual([["2025-01-04", 69]]);
   expect((await getDocs(collection(db, "users", uid, "weights"))).size).toBe(2);
 });
+
+import { writeGoals } from "../src/features/goals/useGoals";
+import { emptyGoals } from "../src/features/goals/model";
+it("変更当日からの目標を使い、同日の再設定・解除や過去の食事の変更で以前の目標が変わらない", async () => {
+  const uid = "goals-history";
+  const db = collection(env.authenticatedContext(uid).firestore(), "users").firestore;
+  const read = (day: string) =>
+    new Promise((resolve, reject) => {
+      const stop = subscribeLatest(
+        db,
+        uid,
+        "goals",
+        day,
+        (row) => {
+          if (row?.metadata.fromCache) return;
+          stop();
+          resolve(row?.data());
+        },
+        () => reject(new Error("取得失敗")),
+      );
+    });
+  const old = { calories: 2200, protein: 140 };
+  const newer = { calories: null, protein: 120 };
+  await writeGoals(db, uid, "2025-01-01", old);
+  await writeGoals(db, uid, "2025-01-03", { calories: 1900, protein: null });
+  await writeGoals(db, uid, "2025-01-03", newer);
+  expect(await read("2024-12-31")).toBeUndefined();
+  expect(await read("2025-01-03")).toEqual(newer);
+  expect(await read("2025-01-04")).toEqual(newer);
+  await writeGoals(db, uid, "2025-01-03", emptyGoals);
+  const ref = doc(db, "users", uid, "entries", "2025-01-02_rice");
+  await setDoc(ref, { ...food, date: "2025-01-02" });
+  await updateDoc(ref, { calories: 150 });
+  expect(await read("2025-01-02")).toEqual(old);
+  expect(await read("2025-01-04")).toEqual(emptyGoals);
+  expect((await getDocs(collection(db, "users", uid, "goals"))).size).toBe(2);
+});

@@ -1,4 +1,6 @@
 "use client";
+import { DailyTotals } from "@/features/goals/DailyTotals";
+import { useGoals } from "@/features/goals/useGoals";
 import { DayWeight } from "@/features/profile/WeightEntry";
 import { AddMeal } from "@/features/home/AddMeal";
 import { useMealWrites } from "@/features/home/useMemberDay";
@@ -141,12 +143,13 @@ function Records({ uid }: { uid: string }) {
 function DayMeals({ uid, day, rows }: { uid: string; day: string; rows: SavedEntry[] }) {
   const writes = useMealWrites(uid, day);
   const props = { ...writes, day, historical: true };
-  const totals = sumRows(rows);
+  const targets = useGoals(uid, day);
   return (
     <>
-      <p className="my-5">
-        {totals.calories} kcal ／ タンパク質 {totals.protein} g
-      </p>
+      <div className="my-5 text-left">
+        {targets?.error && <p role="alert">目標を読み込めませんでした。</p>}
+        <DailyTotals rows={rows} goals={targets?.goals} label="この日の合計" />
+      </div>
       {!rows.length ? (
         <p>記録はありません。</p>
       ) : (

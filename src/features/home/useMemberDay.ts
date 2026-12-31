@@ -1,4 +1,4 @@
-import { subscribeLatest } from "../records/latest";
+import { useGoals } from "../goals/useGoals";
 import { useWeight } from "../profile/useWeight";
 import { prepareRows, writeRows, type MealItem } from "../menus/storage";
 import { validEntry } from "./useToday";
@@ -11,30 +11,17 @@ import { localDay, type SaveMeal } from "../records/entries";
 import { useEntries } from "../records/useEntries";
 import { useAuth } from "../auth/AuthProvider";
 
-export type Goals = { calories?: number | null; protein?: number | null };
 export function useMemberDay(uid: string, day: string) {
   const entries = useEntries(uid, day);
-  const [goals, setGoals] = useState<Goals>({});
+  const targets = useGoals(uid, day);
   const measurement = useWeight(uid, day);
-  const [failed, setFailed] = useState(false);
-  // The parent remounts for every user and local day.
-  useEffect(() => {
-    return subscribeLatest(
-      getClientDb(),
-      uid,
-      "goals",
-      day,
-      (row) => setGoals(row?.data() ?? {}),
-      () => setFailed(true),
-    );
-  }, [uid, day]);
   const actions = useMealWrites(uid, day);
   return {
     ...entries,
-    goals,
+    goals: targets?.goals ?? {},
     weight: measurement?.weight,
     weightLoading: !measurement,
-    failed: failed || !!measurement?.error,
+    failed: !!targets?.error || !!measurement?.error,
     ...actions,
   };
 }
