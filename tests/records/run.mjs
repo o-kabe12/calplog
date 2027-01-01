@@ -2,7 +2,10 @@
 import { readFileSync, cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
-if (process.env.FIRESTORE_EMULATOR_HOST !== "127.0.0.1:8080")
+if (
+  process.env.FIRESTORE_EMULATOR_HOST !== "127.0.0.1:8080" ||
+  process.env.FIREBASE_AUTH_EMULATOR_HOST !== "127.0.0.1:9099"
+)
   throw new Error("Use pnpm test:records");
 mkdirSync(".next", { recursive: true });
 const dir = mkdtempSync(resolve(".next/record-test-"));

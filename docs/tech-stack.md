@@ -61,3 +61,7 @@ Prettier と Playwright の画像比較はローカルで実行でき、外部�
 
 - Next.js 16 への移行に合わせて ESLint CLI と Flat Config を使い、ビルドと静的解析を別々に実行する。
 - ESLint 9.39.5 にはサポート終了の警告がある。eslint-config-next が使用する eslint-plugin-react 7.37.5、eslint-plugin-import 2.32.0、eslint-plugin-jsx-a11y 6.10.2 の peerDependencies が ESLint 9 までのため、当面は 9 系で固定する。更新時に各プラグインの対応を再確認し、互換性検査を迂回せず移行する。
+
+## 退会処理に Firebase Admin SDK を使う理由
+
+通常の記録は Web SDK と Security Rules で扱う。退会時は、親のメニューが消えた後に残る子明細まで削除し、全件の処理が成功してから認証アカウントを削除する必要がある。そこで Next.js Route Handler で本人の ID トークンを検証し、Admin SDK でその UID のデータを再帰削除する。管理権限はサーバー内に限定する。削除途中の失敗と別ユーザーのデータ保持をローカルの Auth・Firestore Emulator で検証する。

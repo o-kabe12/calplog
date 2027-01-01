@@ -6,6 +6,11 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function isAuthenticated() { return request.auth != null; }
     function isOwner(uid) { return isAuthenticated() && request.auth.uid == uid; }
+    // Admin-only deletionLocks/{SHA-256 of UID} prevents stale sessions from recreating data.
+    function canWrite(uid) {
+      let key = hashing.sha256(uid).toHexString().lower();
+      return isOwner(uid) && !exists(/databases/$(database)/documents/deletionLocks/$(key));
+    }
     function validId(id) { return id.matches('[A-Za-z0-9_-]{1,100}'); }
     function day(key) {
       return key is string && key.size() == 10 && (
@@ -52,49 +57,49 @@ service cloud.firestore {
     match /users/{uid} {
       match /entries/{id} {
         allow read, delete: if isOwner(uid);
-        allow create, update: if isOwner(uid) && validEntry(request.resource.data,id);
+        allow create, update: if canWrite(uid) && validEntry(request.resource.data,id);
       }
       match /weights/{date} {
         allow read, delete: if isOwner(uid);
-        allow create, update: if isOwner(uid) && day(date)
+        allow create, update: if canWrite(uid) && day(date)
           && request.resource.data.keys().hasOnly(['kg']) && amount(request.resource.data.kg,1000);
       }
       match /goals/{date} {
         allow read, delete: if isOwner(uid);
-        allow create, update: if isOwner(uid) && day(date) && validGoals(request.resource.data);
+        allow create, update: if canWrite(uid) && day(date) && validGoals(request.resource.data);
       }
       match /settings/profile {
         allow get, delete: if isOwner(uid);
-        allow create, update: if isOwner(uid) && validProfile(request.resource.data);
+        allow create, update: if canWrite(uid) && validProfile(request.resource.data);
       }
       match /foods/{id} {
         allow read, delete: if isOwner(uid);
-        allow create, update: if isOwner(uid) && validId(id) && validFood(request.resource.data);
+        allow create, update: if canWrite(uid) && validId(id) && validFood(request.resource.data);
       }
       match /menus/{id} {
         allow read, delete: if isOwner(uid);
-        allow create, update: if isOwner(uid) && validId(id)
+        allow create, update: if canWrite(uid) && validId(id)
           && request.resource.data.keys().hasOnly(['name']) && name(request.resource.data.name);
         match /items/{item} {
           allow read, delete: if isOwner(uid);
-          allow create, update: if isOwner(uid) && validId(id) && validId(item)
+          allow create, update: if canWrite(uid) && validId(id) && validId(item)
             && existsAfter(/databases/$(database)/documents/users/$(uid)/menus/$(id))
             && validItem(request.resource.data);
         }
       }
       match /favorites/{id} {
         allow read, delete: if isOwner(uid);
-        allow create, update: if isOwner(uid) && validId(id) && validItem(request.resource.data);
+        allow create, update: if canWrite(uid) && validId(id) && validItem(request.resource.data);
       }
       match /history/{id} {
         allow read, delete: if isOwner(uid);
-        allow create, update: if isOwner(uid) && validId(id)
+        allow create, update: if canWrite(uid) && validId(id)
           && request.resource.data.keys().hasOnly(['item','usedAt'])
           && validItem(request.resource.data.item) && request.resource.data.usedAt == request.time;
       }
       match /portions/{id} {
         allow read, delete: if isOwner(uid);
-        allow create, update: if isOwner(uid) && validId(id)
+        allow create, update: if canWrite(uid) && validId(id)
           && request.resource.data.keys().hasOnly(['grams']) && amount(request.resource.data.grams,100000);
       }
     }
