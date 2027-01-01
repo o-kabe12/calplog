@@ -2,7 +2,7 @@
 
 食材と分量から、1日のカロリーとタンパク質を計算するアプリです。
 
-[無料版の公開前チェック](docs/release-checklist.md) · [技術選定メモ](docs/tech-stack.md) · [リニューアルの実装順](https://github.com/o-kabe12/calplog/issues/28)
+[旧版の切替手順](docs/legacy-cutover.md) · [無料版の公開前チェック](docs/release-checklist.md) · [技術選定メモ](docs/tech-stack.md) · [リニューアルの実装順](https://github.com/o-kabe12/calplog/issues/28)
 
 ## 開発を始める
 
