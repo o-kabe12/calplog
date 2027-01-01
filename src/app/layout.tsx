@@ -1,9 +1,22 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/features/auth/AuthProvider";
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  colorScheme: "light dark",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#101714" },
+  ],
+};
+
 export const metadata: Metadata = {
-  title: "CalPlog - TOP",
+  title: "CalPlog",
+  applicationName: "CalPlog",
+  appleWebApp: { capable: true, title: "CalPlog", statusBarStyle: "default" },
   description: "カロリーとタンパク質を簡単に計算・記録できるアプリです。",
   keywords: ["カロリー", "タンパク質", "計算", "記録", "アプリ", "calplog"],
   openGraph: {

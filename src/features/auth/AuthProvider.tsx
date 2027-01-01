@@ -106,7 +106,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [reset]);
 
-  if (user === undefined) return <p role="status">読み込み中...</p>;
+  if (user === undefined)
+    return (
+      <main className="cp-ui grid min-h-[calc(100dvh-env(safe-area-inset-top))] place-items-center">
+        <p role="status" className="text-[26px] font-extrabold tracking-tight text-[var(--action)]">
+          CalPlog<span className="sr-only"> 読み込み中</span>
+        </p>
+      </main>
+    );
 
   async function login() {
     if (busy || user !== null) return;
@@ -224,7 +231,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{ today, addGuest, user, login, logout, busy, sync, verifyDeletion, deleteAccount }}
     >
       {error && (
-        <p className="bg-white p-3 text-center text-red-800" role="alert">
+        <p className="cp-ui auth-alert" role="alert">
           {error}
         </p>
       )}
@@ -293,16 +300,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       >
         <Dialog.Portal>
           <Dialog.Overlay className="cp-backdrop" />
-          <Dialog.Content className="cp-ui cp-modal">
-            <Dialog.Title className="text-xl font-bold mb-3">ログインしますか？</Dialog.Title>
-            <Dialog.Description className="cp-muted mb-5">
-              ログインすると、現在の入力内容は削除されます。今日の{today.rows.length}
-              件はアカウントに引き継がれません。
+          <Dialog.Content className="cp-ui cp-modal text-center" data-kind="sheet">
+            <Dialog.Title className="text-[21px] font-bold mt-9">ログインしますか？</Dialog.Title>
+            <Dialog.Description className="mt-8 mb-12 leading-7 font-medium">
+              ログインすると、現在の入力内容は
+              <br />
+              削除されます。
+              <span className="block mt-7 text-sm font-normal text-[var(--secondary)]">
+                今日の{today.rows.length}件はアカウントに引き継がれません。
+              </span>
             </Dialog.Description>
-            <div className="grid gap-1">
+            <div className="grid gap-5">
               <Button onClick={authenticate}>ログインする</Button>
               <Dialog.Close asChild>
-                <Button tone="text">キャンセル</Button>
+                <Button tone="text" className="text-[var(--ink)]!">
+                  キャンセル
+                </Button>
               </Dialog.Close>
             </div>
           </Dialog.Content>

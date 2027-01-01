@@ -198,3 +198,19 @@
     text-decoration: underline;
   }
 }
+
+.cp-ui.auth-alert {
+  position: fixed;
+  z-index: 40;
+  inset-inline: 17px;
+  bottom: calc(126px + env(safe-area-inset-bottom));
+  margin-inline: auto;
+  max-width: 532px;
+  border-radius: 12px;
+  padding: 15px 10px;
+  text-align: center;
+  font-weight: 500;
+  font-size: 13px;
+  background: light-dark(#fceeeb, #442523);
+  color: var(--danger);
+}
