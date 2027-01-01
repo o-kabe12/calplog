@@ -1,3 +1,5 @@
+import { saveMenu, previousDay } from "@/features/menus/storage";
+import { localDay } from "@/features/records/entries";
 import { connectFirestoreEmulator, doc, setDoc } from "firebase/firestore";
 import { type User, GoogleAuthProvider } from "firebase/auth";
 import { getClientDb } from "@/lib/firebase";
@@ -28,11 +30,27 @@ export function onAuthStateChanged(session: typeof auth, receive: typeof notify,
     }, fail);
     return () => {};
   }
-  const uid = location.pathname === "/records" ? "calendar-member" : "guide-member";
+  const uid =
+    location.pathname === "/"
+      ? "release-member"
+      : location.pathname === "/records"
+        ? "calendar-member"
+        : "guide-member";
   member = { uid, displayName: "Test", email: "sample@example.com" } as User;
   const db = getClientDb();
   connectFirestoreEmulator(db, "127.0.0.1", 8080, { mockUserToken: { sub: uid } });
+  const items = [
+    { name: "白米", quantity: 150, unit: "g" as const, calories: 234, protein: 3.8 },
+    { name: "鶏むね肉", quantity: 100, unit: "g" as const, calories: 105, protein: 23 },
+  ];
+  const date = previousDay(localDay());
   Promise.all([
+    ...(uid === "release-member"
+      ? [
+          saveMenu(db, uid, { id: "regular", name: "いつもの朝食", keys: [], items }),
+          setDoc(doc(db, "users", uid, "entries", date + "_rice"), { ...items[0], date }),
+        ]
+      : []),
     setDoc(doc(db, "users", uid, "goals", "2024-02-01"), { calories: 1800, protein: 120 }),
     setDoc(doc(db, "users", uid, "weights", "2024-03-11"), { kg: 70.7 }),
   ]).then(() => receive((session.currentUser = member)), fail);
@@ -44,6 +62,7 @@ export async function signOut(session: typeof auth) {
 }
 export async function signInWithPopup(session: typeof auth, provider: GoogleAuthProvider) {
   void provider;
+  if (sessionStorage.getItem("reject-login")) throw new Error("test login failed");
   sessionStorage.removeItem("signed-out");
   notify((session.currentUser = member));
 }

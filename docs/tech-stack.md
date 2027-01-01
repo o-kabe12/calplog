@@ -65,3 +65,7 @@ Prettier と Playwright の画像比較はローカルで実行でき、外部�
 ## 退会処理に Firebase Admin SDK を使う理由
 
 通常の記録は Web SDK と Security Rules で扱う。退会時は、親のメニューが消えた後に残る子明細まで削除し、全件の処理が成功してから認証アカウントを削除する必要がある。そこで Next.js Route Handler で本人の ID トークンを検証し、Admin SDK でその UID のデータを再帰削除する。管理権限はサーバー内に限定する。削除途中の失敗と別ユーザーのデータ保持をローカルの Auth・Firestore Emulator で検証する。
+
+## ホーム画面からの起動
+
+Next.js の manifest.ts と画像メタデータで起動先、表示モード、アイコンを管理する。認証の判定中はアプリ名だけを表示する。通信断への対応は起動中の Firestore SDK に限定し、Service Worker で個人の記録や API 応答を保存しない。API には private, no-store を指定する。完全オフライン起動と、終了後の未同期データの復元は保証しない。[実機確認手順](release-checklist.md)
